@@ -122,8 +122,7 @@ Además de estudiar JoularJX en sí, se aplicará a un caso real, comparando el
 consumo energético de \textbf{Jackson} \cite{jackson} y \textbf{Gson}
 \cite{gson}, dos de las librerías de Java más conocidas para procesar datos en
 formato JSON, que es el formato más habitual para intercambiar datos entre aplicaciones. Las dos hacen lo mismo, pero están programadas de forma muy
-distinta, lo que permitirá comparar su consumo y ver las diferencias entre ambas
-\cite{noureddine2025}.
+distinta, lo que permitirá comparar su consumo y ver las diferencias entre ambas.
 
 \section{Objetivos}
 \label{sec:objetivos}
@@ -140,7 +139,7 @@ Para alcanzar esta meta, se definen los siguientes objetivos específicos:
 	de un programa Java, viendo cómo funciona como agente, cómo detecta qué parte
 	del programa se está ejecutando en cada momento y de dónde obtiene los datos
 	de energía.
-	\item \textbf{Instalar y configurar JoularJX en un entorno GNU/Linux},
+	\item \textbf{Instalar y configurar JoularJX en un entorno GNU/Linux}~\cite{gnulinuxfsf},
 	documentando el proceso paso a paso y comprobando que el sistema puede acceder a los datos de consumo del procesador.
 	\item \textbf{Preparar un banco de pruebas con Jackson y Gson} para medir su consumo en operaciones equivalentes de
 	lectura y escritura de datos JSON.
@@ -157,9 +156,7 @@ Para alcanzar esta meta, se definen los siguientes objetivos específicos:
 A continuación se resume brevemente el contenido de cada uno de los capítulos que componen esta memoria:
 
 \begin{itemize}
-	\item El \textbf{Capítulo~\ref{cha:estudio-teorico}} explica en detalle el
-	funcionamiento interno de JoularJX y los conceptos necesarios para
-	entender cómo estima el consumo energético.
+	\item El \textbf{Capítulo~\ref{cha:estudio-teorico}} repasa el estado del arte sobre el consumo energético del software y las herramientas que existen para medirlo, y explica en detalle cómo mide la energía el procesador, el funcionamiento interno de JoularJX, las librerías Jackson y Gson y la herramienta JMH.
 	\item El \textbf{Capítulo~\ref{cha:desarrollo}} describe la parte práctica:
 	la instalación de la herramienta y la preparación del banco de pruebas con
 	Jackson y Gson.
