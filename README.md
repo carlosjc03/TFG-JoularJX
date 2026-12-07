@@ -788,7 +788,7 @@ c.t.j.jackson.JacksonBenchmark.deserializar  avgt   10  0,453 ± 0,003  us/op
 c.t.j.jackson.JacksonBenchmark.serializar    avgt   10  0,236 ± 0,003  us/op
 ```
 
-`us/op` = microsegundos por operación. Cuanto MÁS BAJO, más rápido. Esto mide velocidad, no consumo. Está bien tenerlo como dato complementario, pero NO es el objetivo del TFG.
+`us/op` = microsegundos por operación. Cuanto MÁS BAJO, más rápido. Esto mide velocidad, no consumo. No es el objetivo del TFG, pero sí sirve como dato complementario (ver más abajo "Para qué sirve JMH y cómo comparar bien Jackson y Gson").
 
 **b) Los CSV de JoularJX = ENERGÍA (julios).** Esto es lo que de verdad importa para el TFG, y va aparte, en ficheros CSV. Cada benchmark genera su propia carpeta dentro de `joularjx-result/` (así que salen 4 carpetas: gson-serializar, gson-deserializar, jackson-serializar, jackson-deserializar).
 
@@ -845,6 +845,293 @@ Durante la ejecución sale por consola `Program consumed 528,89 joules` (o simil
 ### MUY IMPORTANTE: una sola ejecución no vale
 
 Estos números (~500 julios) son de UNA sola ejecución. Hay variabilidad real entre corridas (estado de la CPU, temperatura, RAPL, etc.). Cuando las diferencias son de ~30 julios sobre 500, podrían estar dentro del margen de ruido. Para la memoria hay que **repetir la medición varias veces (5-10 corridas), sacar la media y la desviación**, y solo entonces sacar conclusiones. Una sola ejecución sirve para verificar que el montaje funciona, no como resultado definitivo.
+
+### Resumen fácil: JVM, JIT, JMH, @Benchmark y @Fork
+
+**1. JVM y JIT.** La JVM es lo que ejecuta el código Java. Por debajo lleva el JIT, su optimizador interno: al principio ejecuta el código de forma más básica y, cuando ve que algo se repite mucho, lo optimiza a código máquina para que vaya más rápido. Por eso hay que "calentar" (warmup) antes de medir, como llevar el motor a temperatura antes de cronometrar en serio.
+
+Más en detalle, un método pasa por varias fases:
+
+- **Interpretado:** al compilar con `javac` no sale código máquina, sale *bytecode* (los `.class`), que son instrucciones de la JVM, no del procesador. Al arrancar, la JVM las va leyendo y ejecutando una a una (las "interpreta"). Va lento, pero en todo momento sabe por qué método y línea va.
+- **La JVM cuenta:** mientras interpreta, lleva la cuenta de cuántas veces se llama cada método y cuántas vueltas dan sus bucles.
+- **Compilado rápido:** cuando un método pasa de cierto número de llamadas, el JIT lo traduce a instrucciones del procesador con pocas optimizaciones, para que vaya más rápido cuanto antes.
+- **Compilado optimizado:** si se sigue usando mucho, el JIT lo vuelve a compilar a fondo. Aquí es donde hace las optimizaciones fuertes, como el **inlining** (pegar dentro los métodos pequeños que llama, explicado más abajo en "El problema que sale de todo esto").
+
+Eso es el **calentamiento**: el tiempo que tarda el código en pasar por estas fases hasta quedar en su versión optimizada. Por eso JMH ejecuta primero las iteraciones de warmup sin contarlas: para medir solo cuando el código ya está en la última fase. Ojo, JoularJX sí cuenta la energía del calentamiento (ver más abajo lo de `batchSize`). Y otra consecuencia: el inlining no existe todavía al principio, solo aparece cuando el código llega a la fase optimizada.
+
+**La tabla de notas del JIT.** Al compilar un método, el JIT genera dos cosas:
+
+1. El código máquina: instrucciones del procesador guardadas en memoria, cada una en una dirección (por ejemplo, la que está en `0x7f3a...5058`). Esas instrucciones no llevan el nombre del método ni la línea, son solo operaciones (sumar, copiar, saltar...).
+2. Una tabla aparte con notas, pero **solo para algunas direcciones**: las de los puntos de control y las de las llamadas a otros métodos. Cada nota dice algo como: "si el hilo está parado en `0x7f3a...5058`, está en `serializar`, línea 12; y si aquí hay código pegado por inlining, era de `escribirNombre`, metido dentro de `serializar`". También apunta dónde están guardados los objetos en ese momento, para que el recolector de basura pueda trabajar.
+
+Las llamadas también llevan nota porque, cuando un hilo se para dentro de un método, la JVM tiene que saber desde dónde lo llamaron para poder montar la pila entera (`serializar` → `escribirNombre` → ...).
+
+Si la JVM parara un hilo en una dirección sin nota, solo sabría "el hilo está en la instrucción de la dirección `...5058`", pero no a qué método ni línea corresponde. Por eso las fotos de JoularJX solo pueden hacerse en los puntos de control (explicado en "Cómo se hace la foto por dentro").
+
+**2. JMH y `@Benchmark`.** JMH es la herramienta que repite el código muchas veces de forma controlada. Hace falta porque una función como `serializar()` tarda microsegundos: lanzada una sola vez no da datos fiables ni tiempo suficiente para que JoularJX la vea. `@Benchmark` es la etiqueta que se pone encima de la función que queremos que JMH repita y mida (`serializar()` y `deserializar()`).
+
+**3. El `@Fork` y la "JVM 2".** Al lanzar `benchmarks.jar` arranca una JVM 1 que hace de coordinadora. Con `@Fork`, JMH abre una JVM 2 nueva y limpia donde se ejecutan de verdad las pruebas, sin arrastrar lo que cargó la JVM 1. Como el código que queremos medir corre en la JVM 2, es ahí donde hay que meter el agente de JoularJX, y por eso va en `jvmArgs` dentro del `@Fork` (`-javaagent:...`). No es JMH quien se engancha, es JoularJX el que tiene que meterse en esa JVM 2.
+
+**4. Comparar bien (los "litros a los 100").** Si un coche gasta 10 L en 100 km (10 L/100 km) y otro 20 L en 500 km (4 L/100 km), el segundo es más eficiente aunque haya gastado más litros en total, porque ha hecho mucho más trabajo. Con Jackson y Gson pasa igual: los julios totales solos engañan si una librería ha hecho más operaciones que la otra. Lo que importa es comparar con **el mismo número de operaciones**, o calcular **julios por operación** (julios totales ÷ operaciones).
+
+**Más rápido no es lo mismo que más eficiente:**
+
+- Con el mismo número de operaciones, lo que dice quién es **más eficiente** son los **julios** (o julios por operación). Eso lo da JoularJX.
+- Lo que dice quién es **más rápido** es el **tiempo** (`us/op`). Eso lo da la tabla de JMH.
+- Normalmente van juntos, porque cuanto más tiempo está trabajando la CPU, más energía consume. Pero no siempre: una librería podría ser más rápida haciendo trabajar más fuerte al procesador (más vatios) y acabar consumiendo igual o más.
+- Esto es justo uno de los objetivos del TFG: comprobar la **coherencia entre el consumo de JoularJX y los tiempos de JMH**. Si la más rápida también consume menos, cuadra. Si la más rápida consume más, es un resultado interesante que habrá que explicar.
+
+**Qué es una "operación":** una llamada a la función. Cada vez que se ejecuta `serializar()` es una operación. Si se llama 15 millones de veces, son 15 millones de operaciones. No tiene nada que ver con lo que hace el JIT por dentro.
+
+**En una frase:** se arranca `benchmarks.jar` en una JVM 1 coordinadora, las pruebas reales van a una JVM 2 limpia mediante `@Fork` con el agente de JoularJX dentro, JMH calienta y repite las funciones marcadas con `@Benchmark`, y al final se compara la eficiencia en igualdad de operaciones (o en julios por operación), no solo por julios totales.
+
+### Para qué sirve JMH y cómo comparar bien Jackson y Gson (leer antes de montar las pruebas de verdad)
+
+**Qué hace cada herramienta:**
+
+- **JoularJX** mide: da los julios de cada función (el CSV de `app/total/methods/`).
+- **JMH** es la máquina que repite el código: ejecuta `serializar()` / `deserializar()` muchísimas veces y bien hecho (calienta antes, evita que la JVM se salte el código, ejecuta las dos librerías en las mismas condiciones).
+
+**Por qué hace falta JMH:** serializar un JSON tarda microsegundos y JoularJX solo mira qué se ejecuta cada 10 ms. Si se ejecuta una vez, JoularJX no llega a verlo y da casi 0 julios (es lo que pasó con el bucle suelto de las primeras pruebas, ~0,0002 J). JMH lo repite durante segundos y así JoularJX sí puede asignarle energía.
+
+**Ojo: el número del CSV es la SUMA de todas las repeticiones.** Los 495 J de Jackson serializar no son lo que gasta una serialización, son la suma de todas las que hizo JMH. No se genera un CSV por repetición: sale una carpeta por cada prueba (las 4 de siempre) con un único número por función.
+
+**El problema que hay que evitar:** por defecto JMH ejecuta cada prueba **durante un tiempo fijo** (unos segundos), no un número fijo de veces. Como una librería puede ser más rápida que la otra, en ese mismo tiempo hace más repeticiones y acumula más julios aunque cada una gaste menos. Es como comparar dos coches por lo que gastan en una hora sin mirar cuántos km ha hecho cada uno. Por eso los resultados de agosto (495 J vs 527 J, etc.) **no son del todo comparables**.
+
+**Dos formas de compararlo bien:**
+
+1. **(La más sencilla, la que vamos a usar)** Configurar JMH para que Jackson y Gson se repitan **exactamente el mismo número de veces**. Así los julios de JoularJX se comparan directamente: el que gaste menos es el más eficiente.
+2. Si por lo que sea se repiten un número distinto de veces, hay que dividir: **julios ÷ número de repeticiones = julios por operación** (lo que gasta una sola serialización). El problema es que la tabla de JMH no da el número total de repeticiones (ver abajo), así que solo se podría estimar de forma aproximada. Por eso es mejor la opción 1. A esto se refiere la "comparación normalizada por operación" del anteproyecto.
+
+**Ojo: la tabla de JMH NO da julios ni el número total de operaciones.** JMH solo mide tiempo. En modo `avgt` da cuánto tarda una operación (`us/op`) y en modo `thrpt` cuántas hace por segundo (`ops/s`). Además, JoularJX también cuenta la energía del calentamiento (warmup), cuyas operaciones no salen en la tabla. Por eso el número de operaciones no se saca de la tabla: hay que fijarlo nosotros.
+
+**Cómo fijar el número de operaciones con JMH (opción 1):** en cada clase de benchmark, usar el modo `SingleShotTime` con `batchSize`, que hace que cada iteración llame a la función exactamente ese número de veces:
+
+```java
+@BenchmarkMode(Mode.SingleShotTime)
+@Warmup(iterations = 5, batchSize = 1000000)
+@Measurement(iterations = 10, batchSize = 1000000)
+@Fork(value = 1, jvmArgs = {"-javaagent:/home/carlos/Escritorio/tfg/joularjx-tool/target/joularjx-3.1.0.jar"})
+```
+
+Con esto cada librería hace exactamente **(5 + 10) × 1.000.000 = 15.000.000 operaciones** (calentamiento incluido, que JoularJX también cuenta). Entonces:
+
+- **Julios:** el CSV de JoularJX.
+- **Operaciones:** 15.000.000 (lo hemos fijado nosotros, no hace falta mirar la tabla).
+- **Julios por operación:** julios ÷ 15.000.000. Ejemplo: 495 J ÷ 15.000.000 ≈ 33 microjulios por serialización.
+
+Detalles:
+- No poner un número bajo: una serialización tarda ~0,24 µs, así que con 15 millones la prueba dura unos segundos, lo justo para que JoularJX tome muestras de sobra. Con 100.000 duraría milisegundos y volvería a salir casi 0.
+- Si se ponen varios forks (`value` > 1), multiplicar también por el número de forks.
+- La tabla de JMH queda como dato extra de **velocidad** (cuál es más rápida), no para calcular la eficiencia energética.
+
+**Cómo se organiza una prueba con `batchSize` (cajas una dentro de otra):**
+
+1. **Fork:** la JVM 2 limpia. Con `value = 1` solo hay una.
+2. **Iteraciones:** dentro del fork, 5 de calentamiento (no cuentan en la tabla de JMH, pero JoularJX sí las mide) y 10 de medición.
+3. **Batch:** dentro de cada iteración, JMH llama a la función 1.000.000 de veces seguidas.
+
+Total: 15 iteraciones × 1.000.000 = 15 millones de llamadas. Duración aproximada con los tiempos de agosto: Jackson serializar (0,24 µs por llamada) unos 3,6 s; Gson serializar (0,49 µs) unos 7,4 s, más uno o dos segundos de arranque de la JVM. Si parece poco, subir el `batchSize` (por ejemplo a 5.000.000) para que dure más y JoularJX tome más fotos.
+
+### Cómo reparte JoularJX la energía (fotos cada 10 ms y reparto cada segundo)
+
+Pasan dos cosas a ritmos distintos:
+
+- **Cada 10 ms (la foto):** JoularJX mira cada hilo y apunta **qué función se está ejecutando** en ese momento. Solo eso, en la foto no mide energía.
+- **Cada 1 segundo (el reparto):**
+  1. Lee cuánta energía ha gastado el procesador en ese segundo (RAPL). Ejemplo: 20 J.
+  2. Mira qué % de CPU ha usado nuestro programa y se queda con esa parte. Si ha usado el 50 %, le tocan 10 J.
+  3. Reparte esos 10 J entre las funciones según las fotos de ese segundo (unas 100). Si `serializar` salió en 90 fotos, se lleva el 90 %: 9 J.
+  4. Empieza a contar fotos de cero para el siguiente segundo.
+- **Al final:** suma lo de todos los segundos. Eso es el número del CSV (los ~495 J).
+
+Consecuencias:
+
+- JoularJX **nunca ve una serialización suelta** (0,24 µs es muchísimo menos que 10 ms). Lo que ve es que, como JMH llama a `serializar()` sin parar, en cada foto aparece `serializar`.
+- JoularJX **no cuenta operaciones, cuenta tiempo**: lo que más pesa en los julios es cuánto tiempo ha estado ejecutándose la función (y lo fuerte que trabajaba el procesador mientras tanto).
+- **Cuanto más dura la prueba**, más fotos y más repartos, así que el resultado es más fiable. Una prueba de medio segundo no sirve.
+
+### Cómo se hace la foto por dentro (puntos de control o safepoints)
+
+En el apartado anterior parece que la foto se hace justo a los 10 ms, pero no es exactamente así. La JVM no puede mirar un hilo en cualquier momento: tiene que esperar a que llegue a un **punto de control** (en inglés, *safepoint*).
+
+**Qué son los puntos de control:**
+
+- Los pone la JVM sola, siempre y por defecto, cuando compila el código: **al salir de un método** y **en la vuelta de los bucles**. No se ponen a mano ni son aleatorios.
+- En cada uno, el hilo solo pregunta: "¿alguien ha pedido una foto desde la última vez?". Casi siempre la respuesta es no, y sigue como si nada.
+- `getAllStackTraces()` **no** está en esos sitios. Es la llamada que hace el hilo de JoularJX cada 10 ms para pedir la foto. Los puntos de control solo sirven para que los hilos se enteren de que alguien la ha pedido.
+
+**La foto paso a paso:**
+
+1. Pasan 10 ms. El hilo de JoularJX llama a `Thread.getAllStackTraces()` y la JVM levanta una "bandera" de todos a parar.
+2. Cada hilo sigue con lo suyo hasta su siguiente punto de control, que normalmente está a microsegundos. No tiene que terminar el método entero, solo llegar al siguiente control.
+3. Al llegar, ve la bandera y se para ahí.
+4. Los que llegan antes esperan a los demás, como en una `CyclicBarrier`. Así, cuando llega el último, están todos parados a la vez.
+5. Con todos quietos, la JVM lee la pila de cada hilo. Eso es la foto.
+6. La JVM baja la bandera y todos siguen desde donde estaban, a su ritmo, hasta la siguiente petición (10 ms después), en la que se repite lo mismo.
+
+Ejemplo: si un hilo pasa por un punto de control a los 5 ms, todavía nadie ha pedido foto, así que sigue. Si pasa por otro a los 10,002 ms, la foto ya se ha pedido, así que se para ahí hasta que se haga. Dicho de otra forma: a los 10 ms justos el hilo estaba a mitad de camino, todavía antes de llegar a ese punto de control, así que siguió trabajando; a los 10,002 ms llegó al control, vio que había una foto pedida y se paró ahí. La foto se hace en ese sitio, no donde estaba a los 10 ms.
+
+**Qué datos coge la foto y para qué sirven:**
+
+- La foto es la **pila de llamadas** de cada hilo: la lista de métodos abiertos en ese momento (el que se está ejecutando, el que lo llamó, el que llamó a ese...). Es la misma "foto cada 10 ms" del apartado anterior ("Cómo reparte JoularJX la energía"): allí se decía que la foto apunta qué función se está ejecutando, y lo hace mirando esta pila. Solo se miran los hilos que están trabajando; los que están esperando o bloqueados se ignoran.
+- Para la carpeta `all/`, JoularJX se queda con el método de arriba de la pila (el que se estaba ejecutando) y le suma una foto.
+- Para la carpeta `app/`, recorre la pila de arriba abajo hasta encontrar el primer método de nuestro paquete (el del `filter-method-names`) y le suma la foto a ese. Por eso en `app/` el consumo de `serializar` incluye también lo que gastan los métodos de Jackson, Gson o Java que llama por dentro.
+- Esas fotos son las que se cuentan en el reparto de cada segundo (paso 3 del apartado anterior): si `serializar` sale en 90 de las 100 fotos de un hilo, se lleva el 90 % de la energía de ese hilo.
+
+**Por qué solo se puede hacer la foto en los puntos de control:**
+
+- **El hilo tiene que estar quieto.** La pila cambia todo el rato (se abre un método, se cierra otro...). Si la JVM la leyera con el hilo en marcha, sería como hacer una foto a alguien que se mueve: saldría borrosa.
+- **Solo en los controles se sabe en qué método está.** Al principio la JVM ejecuta el código "leyéndolo" (interpretándolo), y ahí siempre sabe por dónde va. Pero cuando el JIT lo compila a instrucciones del procesador (lo de "Resumen fácil: JVM, JIT..."), esas instrucciones ya no dicen a qué método pertenecen, igual que un `.exe` no dice en qué línea del código fuente está.
+- Para poder parar ahí, el JIT, al compilar, apunta en una tabla aparte una **nota solo para cada punto de control**: "si el hilo está en esta dirección de memoria, está en `serializar`, línea 12, y la pila es esta". Si la JVM parara el hilo en cualquier otro sitio, vería "está en la instrucción que hay en la dirección 4537", pero sin nota no sabría de qué método es.
+- No apunta una nota para cada instrucción porque la tabla sería enorme y porque el JIT, al optimizar, mezcla y reordena instrucciones de varios métodos, así que muchas veces una instrucción suelta ni siquiera pertenece a un único método. Por eso la nota se pone solo en los sitios donde se sabe que puede tocar parar: los puntos de control.
+
+**Lo que cuesta parar a todos (sobrecoste de las fotos):**
+
+- Cuando se pide la foto, los hilos que llegan antes a su punto de control se quedan quietos esperando a los demás. Esas esperas son de microsegundos, pero pasan 100 veces por segundo, así que el programa tarda un poco más en terminar que si nadie le hiciera fotos.
+- Además, el hilo de JoularJX también usa CPU para pedir las fotos y para hacer los cálculos del reparto cada segundo.
+- Todo esto **sí entra en el consumo medido**: JoularJX calcula la energía del programa según el % de CPU que usa el proceso de la JVM, y su propio hilo va dentro de ese proceso. `hide-agent-consumption` solo hace que su hilo no salga en el listado, pero su consumo se acaba repartiendo entre los hilos del programa (está explicado en el capítulo 2 de la memoria).
+- JoularJX no dice cuánto es este sobrecoste. Para estimarlo hay que medirlo nosotros, comparando la misma prueba con y sin el agente:
+  - **Tiempo:** lanzar el mismo benchmark de JMH con el `-javaagent` en el `@Fork` y sin él. La diferencia en `us/op` es lo que retrasa JoularJX.
+  - **Energía:** como sin el agente no hay CSV de JoularJX, medir la energía de toda la ejecución con otra cosa, en las dos versiones. Por ejemplo, con `perf stat -e power/energy-pkg/ java -jar target/benchmarks.jar` o leyendo el `energy_uj` de `/sys/class/powercap` antes y después. La diferencia entre las dos es el consumo que añade JoularJX.
+  - Se puede repetir con distintos valores de `stack-monitoring-sample-rate` (por ejemplo 1, 10 y 100 ms) para ver cómo cambia el sobrecoste según el número de fotos.
+
+### El problema que sale de todo esto: sesgo de safepoint e inlining
+
+**Sesgo de safepoint:**
+
+La foto **siempre se hace**, ningún hilo se queda sin foto. La cuestión es **a qué método se le apunta**: al que esté arriba de la pila en el punto de control donde se ha parado el hilo.
+
+- **Caso normal (no hay problema):** un método sin bucles, por ejemplo uno que solo asigna valores. Si la foto se pide a mitad de ese método, el hilo sigue hasta el control de salida de ese mismo método y se para ahí. Como sigue dentro del método (está justo saliendo), arriba de la pila está él y la foto es suya. Correcto.
+- **Caso problemático:** cuando el código que se estaba ejecutando es de un método, pero el siguiente control pertenece a **otro** método. Entonces el hilo se para en ese control, arriba de la pila está el otro método, y la foto se le apunta a él. El método que de verdad estaba trabajando se queda sin esa foto.
+
+No es que una foto se lleve todo de golpe: es que, una por una, las fotos que le tocaban a un método se apuntan a otro. A esto se le llama **sesgo de safepoint** (*safepoint bias*).
+
+En código normal casi no pasa, porque cada método tiene su propio control de salida. El caso problemático aparece sobre todo con el inlining.
+
+**Inlining (el copia-pega del JIT):**
+
+Cuando el JIT ve un método pequeño que se llama millones de veces, en vez de llamarlo copia su código directamente dentro del método que lo llama, para ahorrarse las llamadas y que vaya más rápido.
+
+Lo que desaparece son las llamadas, como si en vez de llamar a `escribirNombre(c)` se hubiera escrito su código a mano en ese sitio. Para acordarme: es pasar de un código "con llamadas a otros métodos" a un código "todo seguido" dentro del bucle (parecido a la idea de pasar de recursivo a iterativo, aunque técnicamente no es eso, porque aquí no hay recursión).
+
+No es para ahorrar código (de hecho lo aumenta, porque copia), sino para ahorrar **tiempo**: quitar las llamadas hace que vaya más rápido.
+
+**Ejemplo con código:**
+
+```java
+// Sin inlining: tres controles por vuelta
+void serializar(Persona p) {
+    for (Campo c : campos) {
+        escribirNombre(c);   // control al salir de escribirNombre
+        escribirValor(c);    // control al salir de escribirValor
+    }                        // control en la vuelta del bucle
+}
+```
+
+Si la foto se pide mientras se ejecuta `escribirNombre`, el hilo llega enseguida al control de "salir de `escribirNombre`", se para ahí y arriba de la pila está `escribirNombre`. La foto es para ella. Correcto.
+
+```java
+// Con inlining: el JIT pega el código de los dos métodos dentro del bucle
+void serializar(Persona p) {
+    for (Campo c : campos) {
+        // código de escribirNombre pegado aquí (ya no se llama)
+        // código de escribirValor pegado aquí (ya no se llama)
+    }                        // único control: la vuelta del bucle
+}
+```
+
+Como ya no se llama a esos métodos, tampoco se "sale" de ellos, así que sus controles desaparecen. Solo queda el de la vuelta del bucle, que es de `serializar`. Ahora, si la foto se pide mientras se ejecuta el código de `escribirNombre`, el hilo sigue hasta la vuelta del bucle, se para ahí y arriba de la pila está `serializar`. La foto se la lleva `serializar`.
+
+**Paso a paso de una vuelta del bucle (dónde se para el hilo):**
+
+Supongamos que cada vuelta dura 100 nanosegundos: del 0 al 60 se ejecuta el código de `escribirNombre`, del 60 al 90 el de `escribirValor` y del 90 al 100 lo propio del bucle de `serializar`. La foto se pide en el nanosegundo 20, cuando el hilo está haciendo el trabajo de `escribirNombre`.
+
+- **Sin inlining:** en el 60 está el control de "salir de `escribirNombre`". El hilo llega ahí, se para, y en ese momento todavía está dentro de `escribirNombre` (justo saliendo), así que arriba de la pila está ella. La foto se apunta a `escribirNombre`. Correcto.
+- **Con inlining:** en el 60 ya no hay control, porque no hay llamada de la que salir. El hilo sigue con el código de `escribirValor` (que tampoco tiene control) y no se para hasta el 100, el control de la vuelta del bucle. Para entonces el código de `escribirNombre` y de `escribirValor` de esta vuelta ya ha terminado, y lo único que hay en la pila es `serializar`. La foto se apunta a `serializar`, aunque quien estaba trabajando cuando se pidió era `escribirNombre`.
+
+Es decir, la foto apunta **dónde se ha parado** el hilo, no lo que estaba haciendo un momento antes. Con inlining, siempre se para en el mismo sitio (el final de la vuelta), que es de `serializar`, así que ese se lleva las fotos de los otros dos.
+
+**El ejemplo de las tortillas:** alguien hace tortillas una detrás de otra (`serializar`). Cada tortilla es una vuelta del bucle, y dentro de cada una hay que cortar la cebolla (`escribirNombre`) y freír (`escribirValor`). Cada poco le preguntan "¿qué haces?", pero solo puede contestar cuando termina una tarea.
+
+- **Sin inlining:** cortar y freír son tareas separadas, así que contesta al acabar cada una: "acabo de cortar la cebolla", "acabo de freír". Se apunta bien en qué se le va el tiempo.
+- **Con inlining:** lo ha juntado todo en una sola tarea, "hacer una tortilla", y solo contesta al terminar cada tortilla: "estoy haciendo tortillas". Nunca dice "cortar" ni "freír", aunque es en lo que se le va casi todo el tiempo. Eso sí, el tiempo total haciendo tortillas sigue bien contado.
+
+**Ejemplo con números (100 fotos en un segundo):** supongamos que, del tiempo real, `escribirNombre` ocupa el 60 %, `escribirValor` el 30 % y el propio bucle de `serializar` el 10 %.
+
+| Método | Sin inlining (`all/`) | Con inlining (`all/`) | `app/` (en los dos casos) |
+|---|---|---|---|
+| `escribirNombre` | 60 fotos | ~0 fotos | — |
+| `escribirValor` | 30 fotos | ~0 fotos | — |
+| `serializar` | 10 fotos | ~100 fotos | 100 fotos |
+
+- **En `all/`** cuenta el método de arriba de la pila. Con inlining, todas las fotos caen en la vuelta del bucle, donde arriba está `serializar`, así que se las lleva todas y los otros dos salen casi a cero, aunque en realidad hacían el 90 % del trabajo. Además, en ese momento `escribirNombre` ya ni está en la pila (su código de esa vuelta ya ha terminado).
+- **Por qué cero y no "algo":** las 100 fotos sí se hacen. Lo que pasa es que en cada una JoularJX apunta un nombre en una lista, y con inlining en las 100 apunta "`serializar`". Al final cuenta cuántas veces sale cada nombre: `serializar` 100, `escribirNombre` 0. No hay ninguna foto con su nombre, así que no se le reparte energía.
+- **Por qué "casi" cero y no cero exacto:** en el ejemplo, con el inlining ya hecho, sería cero exacto. En una medición real sale "casi" porque hay fotos de antes de que exista el inlining:
+  - **El calentamiento:** al principio el código todavía está interpretado o en el compilado rápido, sin inlining. Ahí `escribirNombre` sí tiene su control de salida y sí sale en las fotos. Y JoularJX mide también el calentamiento (lo del `batchSize`), así que esas fotos cuentan en el total.
+  - **No siempre se pega en todos los sitios:** el JIT decide llamada por llamada. Si en algún sitio no lo pega (por ejemplo, porque el método que llama ya es muy grande), en ese sitio sigue habiendo llamada y control.
+  - **Si le queda algún control dentro** (ver "Matices" justo debajo), las fotos que caigan ahí sí van a su nombre.
+
+  Así que en las iteraciones de medición puede salir a cero, pero sumando todo suele quedar un poco por encima.
+- **En `app/`** se busca el primer método de nuestro paquete en la pila, que es `serializar` en los dos casos. Por eso sale 100 con o sin inlining: el total no cambia, solo cambia cómo se reparte por dentro.
+
+**Matices:**
+
+- **El hilo no espera a que termine `serializar` entero:** solo hasta el final de **esa vuelta** del bucle, que dura nanosegundos. La vuelta del bucle no es la salida del método (`serializar` tiene además su propio control de salida al terminar).
+- **El método pegado no se vuelve invisible del todo:** si dentro de su código quedara algún control (por ejemplo, un bucle propio), la nota del JIT diría que ese trozo era de `escribirNombre` y la foto sí iría a ella. El problema es cuando el método es tan pequeño que no le queda ningún control dentro, que es justo lo que pasa con los métodos cortos que más se pegan.
+
+**Cuándo hace el JIT el inlining:**
+
+- **Tamaño:** solo con métodos pequeños (getters, setters, métodos de pocas líneas). Los métodos grandes no se pegan aunque se llamen mucho, por dos motivos:
+  - **Sale a cuenta solo si el método es pequeño.** Hacer una llamada tiene un coste fijo (saltar al método, preparar los datos, volver), digamos 5 instrucciones. Un método pequeño de 5 instrucciones cuesta 5 de la llamada + 5 de trabajo = 10; pegándolo se queda en 5, la mitad. Un método grande de 1000 instrucciones cuesta 1005; pegándolo se queda en 1000, apenas un 0,5 % menos. No compensa. Es como ir a otra habitación: para coger un boli, el paseo cuesta más que la tarea y compensa tenerlo a mano; para hacer la comida, el paseo da igual.
+  - **El código crecería demasiado.** Si un método se llama desde 50 sitios, pegarlo son 50 copias. Con uno pequeño no pasa nada, pero con uno grande el código compilado se hincha y va peor.
+- **Frecuencia:** cuantas más veces se llama un método, más fácil es que se pegue. Es una de las optimizaciones de la fase de "compilado optimizado" (ver "Resumen fácil: JVM, JIT...").
+
+**Relación con nuestras pruebas (ojo: no es parte del experimento):**
+
+El inlining es algo que la JVM hace sola, siempre, a cualquier programa Java que se ejecute mucho, para que vaya más rápido. No lo activamos ni sacamos nada de él. La relación con lo nuestro es solo esta:
+
+- Quien hace que los métodos se llamen millones de veces es JMH con sus repeticiones (las iteraciones y el `batchSize`), no el `@Fork` (el fork solo crea la JVM limpia). La cadena es: JMH repite `serializar` millones de veces → el JIT ve que `serializar` y los métodos pequeños que llama se usan muchísimo → durante el **calentamiento** los compila en la versión optimizada → en esa versión hace el inlining. Así que **en las iteraciones de medición el código ya va con inlining**.
+- El `batchSize` no está para provocar el inlining: está para fijar el número de operaciones (lo de los corredores, más abajo). El inlining es un efecto secundario de repetir mucho, y pasaría igual con el tiempo fijo de JMH por defecto.
+- A nosotros solo nos importa por el efecto secundario: tuerce el desglose por métodos de `all/` (la tabla de 100 fotos de arriba).
+
+Medir con inlining no es malo, al contrario: es lo realista, porque una aplicación de verdad que serializa JSON todo el día también va con inlining. Solo hay que saber que el desglose interno sale torcido.
+
+**Dónde afecta a nuestras mediciones:**
+
+- **`app/` (el total de `serializar` y `deserializar`):** casi nada. Todo lo de dentro ya se sumaba a `serializar`, así que da igual a qué método interno vaya cada foto. La comparación principal entre Jackson y Gson no se ve afectada por esto.
+- **`all/` y `calltrees/` (el desglose de métodos internos de Jackson y Gson):** aquí sí. Los métodos pequeños que el JIT ha pegado dentro de otros pueden salir con mucho menos consumo del real, o con ninguno. Hay que tenerlo en cuenta al usar el desglose para explicar por qué una librería consume más que la otra, y va en la sección de limitaciones de la memoria.
+- **No confundir con lo de los corredores (siguiente apartado).** Son dos problemas distintos: el sesgo de safepoint afecta a **cómo se reparte** la energía entre los métodos de dentro; lo de los corredores (tiempo fijo u operaciones fijas) afecta a **si los totales de Jackson y Gson se pueden comparar**. Con `batchSize` se arregla lo segundo, pero no lo primero.
+
+**Profiler (de dónde viene todo esto):**
+
+Un profiler es una herramienta que hace fotos de la pila cada pocos milisegundos para ver en qué métodos pasa más tiempo un programa (por ejemplo VisualVM o JProfiler). JoularJX no usa ninguno de estos: las fotos las hace su propio código, integrado en el agente (el método `sample()` de `MonitoringHandler.java`, que llama a `Thread.getAllStackTraces()` cada 10 ms). Pero como lo hace con la misma técnica, en el fondo es un profiler que en vez de repartir tiempo reparte energía, y por eso tiene los mismos problemas. La palabra solo importa porque los estudios sobre este tema hablan de "profilers de Java".
+
+En 2010, Mytkowicz et al. ("Evaluating the Accuracy of Java Profilers", PLDI 2010) probaron cuatro profilers de Java con los mismos programas y vieron que muchas veces no coincidían en cuál era el método más costoso. Si dos no coinciden, al menos uno se equivoca, y una de las causas era justo que solo hacían la foto en los puntos de control. Hay profilers más modernos que hacen la foto sin esperar al control, pero JoularJX no es uno de ellos: usa `Thread.getAllStackTraces()`, que sí espera (comprobado en `MonitoringHandler.java`).
+
+### Tiempo fijo u operaciones fijas (el ejemplo de los corredores)
+
+Dos corredores, uno rápido y uno lento:
+
+- **"Corred 1 hora"** (tiempo fijo, lo que hace JMH por defecto y lo que pasó en agosto): los dos corren 1 hora y gastan una energía parecida, pero el rápido ha hecho 15 km y el lento 8. Mirando solo la energía parecen iguales y no se ve quién es más eficiente.
+- **"Corred 10 km"** (operaciones fijas, con `batchSize`): el rápido termina en 40 minutos y el lento en 75. El lento ha estado más tiempo corriendo, así que gasta más. Ahora sí se ve la diferencia.
+
+Jackson y Gson son los corredores, los km son las serializaciones y los julios son la energía. Con operaciones fijas, la librería más eficiente termina antes, JoularJX la ve menos segundos y le asigna menos julios.
+
+### ¿Sirven los resultados de agosto (run1)?
+
+- **Para comparar Jackson y Gson: no.** Se hicieron sin tocar `batchSize`, o sea con tiempo fijo. Por eso las cuatro pruebas salen parecidas (entre 486 y 527 J): reflejan sobre todo que duraron lo mismo, no cuál gasta menos. Además, según la tabla de JMH, Jackson serializar es aproximadamente el doble de rápido que Gson, así que en el mismo tiempo hizo el doble de serializaciones y aun así gastó menos julios en total.
+- **Para demostrar que el montaje funciona: sí.** JoularJX se engancha bien a JMH, filtra nuestras funciones y genera los CSV.
+
+Las mediciones buenas serán las que se hagan fijando las operaciones con `batchSize`.
+
+**Qué resultados poner en la memoria:**
+
+- **Principal:** el consumo de cada librería (serializar y deserializar), comparado en igualdad de repeticiones → dice **quién gasta menos**.
+- **Con distintos tamaños de JSON** (pequeño / mediano / grande): igual que un coche puede gastar menos en ciudad y otro en carretera, una librería puede ganar con JSON pequeños y la otra con grandes.
+- **Varias ejecuciones de cada prueba** (run1, run2...) con media y desviación → dice si JoularJX es fiable (objetivo de variabilidad).
+- **Desglose por funciones internas de cada librería** (carpeta `all/`, o `calltrees/`) → dice **por qué** una gasta más que la otra. Aquí sí interesa `all/`, aunque para la comparación básica se use `app/`.
+- **Limitaciones** que se observen (variación entre ejecuciones, consumo del propio agente...).
 
 ### Ideas para ampliar (para el análisis del TFG)
 

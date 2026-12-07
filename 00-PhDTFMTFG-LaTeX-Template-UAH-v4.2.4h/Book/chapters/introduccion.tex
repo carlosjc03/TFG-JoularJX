@@ -38,55 +38,25 @@
 \section{Contexto y motivación}
 \label{sec:contexto-motivacion}
 
-El consumo energético se ha convertido en una preocupación
-importante dentro del debate sobre la sostenibilidad digital. Durante las
-últimas décadas, casi todos los esfuerzos por gastar menos energía se han
-centrado en el hardware, donde se han producido grandes avances.
+El consumo energético se ha convertido en una preocupación importante dentro
+del debate sobre la sostenibilidad digital. Durante las últimas décadas, casi
+todos los esfuerzos por consumir menos energía se han centrado en el hardware,
+donde se han producido grandes avances. Por un lado, al reducir el tamaño de
+los transistores, cada nueva generación de procesadores ofrece más potencia y
+consume menos energía al realizar el mismo trabajo. Por otro, han aparecido
+arquitecturas como \emph{big.LITTLE} \cite{armbiglittle}, que combinan núcleos
+potentes con núcleos de bajo consumo y reparten el trabajo entre ellos según lo
+que haga falta en cada momento. Este enfoque nació en los dispositivos móviles,
+pero ha llegado también a los servidores y centros de datos, donde reducir el
+consumo supone un gran ahorro de costes. Un ejemplo son los procesadores AWS
+Graviton que Amazon utiliza en su infraestructura en la nube, que según la
+compañía consumen hasta un 60\% menos de energía que servidores equivalentes
+con el mismo rendimiento \cite{awsgraviton}.
 
-Un ejemplo es la fabricación de los procesadores. Al reducir el tamaño de los
-transistores se pueden colocar muchos más en el mismo espacio de chip, de modo que cada nueva generación ofrece más
-potencia y, a la vez, gasta menos energía en realizar el mismo trabajo.
 
-A esto se suma la evolución de las arquitecturas de procesador. Los diseños de
-tipo \emph{big.LITTLE} \cite{armbiglittle}, propios de la arquitectura ARM,
-combinan núcleos potentes con núcleos de bajo consumo y reparten el trabajo
-entre ellos según lo que haga falta en cada momento, de forma que las tareas
-ligeras apenas consumen batería.
+El software, en cambio, casi nunca se diseña pensando en cuánta energía necesita, a pesar de que es él quien decide cómo se usan todos los recursos del hardware \cite{verdecchia2021}. Esto es relevante, porque un mismo problema puede resolverse de varias formas distintas, y no todas ellas usan la misma cantidad de energía. Es decir, las decisiones de los programadores al escribir el código afectan directamente a la energía que consume el programa al ejecutarse \cite{noureddine2025}, y es algo que se nota tanto en el día a día, en la batería de los dispositivos según las aplicaciones que se utilizan, como a gran escala, en los centros de datos, donde muchos servidores ejecutan varios programas a la vez y el consumo eléctrico es cada vez mayor.
 
-Este enfoque nació en el mundo de los dispositivos móviles, pero ha funcionado
-tan bien que la arquitectura ARM está dando el salto a los ordenadores. El caso
-más destacado fueron los chips M de Apple (a partir del M1, en 2020), que
-llevaron esta filosofía a portátiles y sobremesas con un rendimiento y una
-eficiencia que supusieron una revolución en el sector tecnológico. Desde entonces otros fabricantes han seguido el mismo camino, como Qualcomm, que con sus procesadores Snapdragon ha trasladado al PC la misma arquitectura que ya usaba en los móviles. Es más, la idea de combinar núcleos de alto rendimiento con núcleos de
-bajo consumo ha calado incluso fuera de ARM, y fabricantes como Intel la han
-incorporado a sus procesadores más recientes manteniéndose en la arquitectura
-x86. Y más allá del ordenador destinado a uso personal, su eficiencia ha impulsado su
-adopción también en servidores y centros de datos, donde reducir el consumo
-supone un gran ahorro de costes. Un ejemplo claro es
-Amazon, que diseñó sus propios procesadores ARM, conocidos como AWS Graviton,
-para sus servidores en la nube, y que según la compañía llegan a consumir hasta
-un 60\% menos de energía que instancias equivalentes con el mismo rendimiento
-\cite{awsgraviton}.
-
-El software, en cambio, casi nunca se diseña ni se evalúa pensando en la
-energía que gasta, a pesar de que es él quien decide cómo se usan todos esos
-recursos del hardware \cite{verdecchia2021}.
-
-Y esto tiene consecuencias reales. Un mismo problema se puede resolver de
-varias formas distintas que funcionan igual de bien, pero que consumen cantidades
-de energía muy diferentes. Es decir, las decisiones que toma quien programa
-afectan directamente a la energía que gasta el programa al ejecutarse
-\cite{noureddine2025}. A pequeña escala, esto se nota en la batería de nuestros dispositivos, y a gran escala, en el consumo eléctrico de los grandes centros de datos, que no para de crecer.
-
-Para poder mejorar esto hace falta, antes de nada, poder medirlo. Así nace la
-llamada \emph{ingeniería del software sostenible} o \emph{green software}, que
-busca tratar la eficiencia energética como un criterio de calidad más, igual
-que lo son el rendimiento o la seguridad. Y para eso resultan imprescindibles
-herramientas capaces de medir cuánta energía consume una aplicación de forma
-fiable y con detalle, de manera que las decisiones de diseño se apoyen en datos
-y no en suposiciones. Este Trabajo Fin de Grado se enmarca precisamente en esa
-necesidad.
-
+Frente a este problema surge la llamada \emph{ingeniería del software sostenible} o \emph{green software}, que busca que la eficiencia energética sea un criterio de calidad más a la hora de desarrollar un programa, al igual que lo son el rendimiento o la seguridad, y para ello hacen falta herramientas que permitan medir cuánta energía consume una aplicación, de manera que las decisiones que se toman al desarrollarla se apoyen en datos y no en suposiciones. Este Trabajo Fin de Grado se enmarca precisamente en esa necesidad.
 
 
 \section{Descripción del problema}
@@ -96,9 +66,9 @@ La cantidad de energía que consume un programa no es fácil de medir. Existen
 varias formas de conocer el consumo del equipo en su conjunto, como usar
 medidores físicos que se conectan a la corriente, o programas que leen los
 sensores internos del ordenador (como HWiNFO o HWMonitor) y estiman los vatios
-que gasta el equipo en tiempo real. El problema de estas herramientas es que miden el consumo de todo el equipo, por lo que no es posible saber exactamente cuál es el de una aplicación o programa en concreto que se está ejecutando. Además, un programa está formado
-internamente por muchas partes o funciones que se encargan de realizar tareas
-distintas (como leer un fichero o procesar datos), y cada una de ellas gasta
+que usa el equipo en tiempo real. El problema de estas herramientas es que solo ofrecen ese consumo global, por lo que no es posible saber exactamente cuál es el de una aplicación o programa en concreto que se está ejecutando. Además, un programa está formado
+internamente por muchas partes que se encargan de realizar tareas
+distintas (como leer un fichero o procesar datos), y cada una de ellas necesita
 una cantidad de energía diferente.
 
 
@@ -106,47 +76,51 @@ una cantidad de energía diferente.
 Por tanto, para mejorar la eficiencia energética de un software, no basta con
 saber cuánto consume el equipo a nivel global, sino que habría que poder medir
 cada programa por separado y conocer qué partes son las que más consumen, para
-así optimizarlas. Los métodos anteriores no son suficientes para ello, y es aquí
-donde aparecen herramientas más específicas para este problema, como JoularJX.
-JoularJX es un agente Java de código abierto desarrollado por el investigador
+así optimizarlas. Las opciones anteriores no son suficientes para ello, y es aquí
+donde aparecen herramientas más específicas para este problema, como JoularJX, un agente Java de código abierto desarrollado por el investigador
 Adel Noureddine en la Université de Pau et des Pays de l'Adour
 \cite{joularjx2022, joularjxrepo}, el cual permite medir,
-de forma aproximada, cuánta energía consume cada función de un programa por
-separado, y así identificar cuáles son las que más gastan para poder optimizarlas \cite{joularjx3}.
+de forma aproximada, cuánta energía consume cada método de un programa por separado \cite{joularjx3}.
 
-De hecho, que JoularJX esté diseñado específicamente para Java es un detalle importante, ya que es uno de los lenguajes más utilizados a nivel global (sobre todo en servidores y aplicaciones
+Que JoularJX esté diseñado específicamente para Java es un detalle importante, ya que es uno de los lenguajes más utilizados a nivel global (sobre todo en servidores y aplicaciones
 empresariales que están en uso durante todo el día), por lo que cualquier mejora en
 su consumo, por pequeña que sea, se multiplica por miles de equipos, lo que a gran escala supone un ahorro considerable. 
 
 Además de estudiar JoularJX en sí, se aplicará a un caso real, comparando el
 consumo energético de \textbf{Jackson} \cite{jackson} y \textbf{Gson}
 \cite{gson}, dos de las librerías de Java más conocidas para procesar datos en
-formato JSON, que es el formato más habitual para intercambiar datos entre aplicaciones. Las dos hacen lo mismo, pero están programadas de forma muy
+formato JSON, que es el más habitual para intercambiar datos entre aplicaciones. Las dos hacen lo mismo, pero están programadas de forma muy
 distinta, lo que permitirá comparar su consumo y ver las diferencias entre ambas.
 
 \section{Objetivos}
 \label{sec:objetivos}
 
 
-El objetivo de este trabajo es valorar hasta qué punto JoularJX es útil y fiable
-para medir el consumo energético de aplicaciones Java, aplicándolo a la
-comparación de Jackson y Gson.
+El objetivo de este trabajo es analizar el comportamiento de JoularJX como
+herramienta de medición del consumo energético por método en aplicaciones Java,
+comprobando la estabilidad de sus mediciones, el sobrecoste que introduce la
+propia herramienta y la coherencia de sus resultados con los tiempos de
+ejecución, a partir de la comparación entre las librerías Jackson y Gson.
 
 Para alcanzar esta meta, se definen los siguientes objetivos específicos:
 
 \begin{itemize}
-	\item \textbf{Entender cómo mide JoularJX la energía que utiliza cada función}
+	\item \textbf{Entender cómo mide JoularJX la energía que utiliza cada método}
 	de un programa Java, viendo cómo funciona como agente, cómo detecta qué parte
 	del programa se está ejecutando en cada momento y de dónde obtiene los datos
 	de energía.
-	\item \textbf{Instalar y configurar JoularJX en un entorno GNU/Linux}~\cite{gnulinuxfsf},
+	\item \textbf{Instalar y configurar JoularJX en un entorno GNU/Linux},
 	documentando el proceso paso a paso y comprobando que el sistema puede acceder a los datos de consumo del procesador.
 	\item \textbf{Preparar un banco de pruebas con Jackson y Gson} para medir su consumo en operaciones equivalentes de
 	lectura y escritura de datos JSON.
 	\item \textbf{Ejecutar las mediciones y comparar ambas librerías}, analizando
-	el consumo total, el de cada función y qué partes gastan más energía.
-	\item \textbf{Evaluar las limitaciones de JoularJX}, como la precisión de sus
-	mediciones, el consumo extra que añade la propia herramienta al utilizarse (ya que se ejecuta dentro del mismo programa y podría alterar los resultados) o cuánto cambian los valores obtenidos al repetir una misma prueba varias veces.
+	el consumo total, el de cada método y qué partes consumen más energía.
+	\item \textbf{Evaluar el comportamiento de JoularJX}, estudiando la
+estabilidad de sus mediciones al repetir una misma prueba, el sobrecoste
+que introduce (comparando ejecuciones con y sin la propia herramienta) y la
+coherencia entre el consumo por método y los tiempos medidos con JMH, ya
+que no existe una referencia con la que comprobar directamente el consumo
+que asigna a cada método.
 \end{itemize}
 
 

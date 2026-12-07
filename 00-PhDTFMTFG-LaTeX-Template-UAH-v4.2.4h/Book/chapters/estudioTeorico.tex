@@ -65,11 +65,7 @@
 
 
 En este capítulo se presenta la base teórica sobre la que se apoya este
-trabajo. El repaso de lo que ya se ha investigado sobre el consumo energético
-del software es un aspecto clave, no solo para poder partir de enfoques y
-herramientas que ya han sido utilizados por otros investigadores (evitando así
-empezar desde cero), sino también para justificar por qué se ha elegido
-JoularJX e interpretar correctamente sus mediciones.
+trabajo. Repasar lo que ya se ha investigado sobre el consumo energético del software permite partir de enfoques y herramientas que otros investigadores ya han utilizado, en lugar de empezar desde cero, y también justificar por qué se ha elegido JoularJX e interpretar correctamente sus mediciones.
 
 El capítulo se divide en dos apartados. El primero presenta el estado del
 arte, en el que se explica qué es el software sostenible y qué herramientas
@@ -86,7 +82,7 @@ preparan las pruebas.
 \subsection{El consumo energético del software}
 \label{subsec:consumo-software}
 
-Como ya se ha comentado anteriormente, la ingeniería del software sostenible, o
+Como ya se ha comentado, la ingeniería del software sostenible, o
 \emph{green software}, es la disciplina que considera el consumo energético del
 software como un criterio de calidad más durante el desarrollo de una
 aplicación. El interés en este ámbito sigue creciendo, ya que el sector de las
@@ -103,14 +99,15 @@ resolverse de formas diferentes, y cada una de ellas implica un consumo de
 energía distinto. Esto se puede ver, por ejemplo, a la hora de elegir un
 lenguaje de programación, ya que en el estudio de Pereira et al. se comparó el
 consumo de 27 lenguajes ejecutando las mismas tareas y se encontraron grandes
-diferencias: tomando el lenguaje C como referencia, Java gastaba alrededor del
-doble de energía, mientras que Python llegaba a consumir unas 75 veces más
-\cite{pereira2017}. De hecho, estas diferencias no solo se limitaron a la
-energía, ya que Python resultó también unas 70 veces más lento que C, lo que
-muestra que el consumo y el tiempo de ejecución suelen estar muy
-relacionados. En la Figura~\ref{fig:consumo-lenguajes} se muestran estas
-diferencias de consumo en algunos de los lenguajes más conocidos, demostrando así que la tecnología que se elige para desarrollar un programa tiene un
-impacto directo en el consumo de recursos.
+diferencias: tomando el lenguaje C como referencia, Java necesitaba alrededor
+del doble de energía, mientras que Python llegaba a consumir unas 75 veces más
+\cite{pereira2017}. Estas diferencias no se limitaron solo a la energía, ya que
+Python resultó también unas 70 veces más lento que C, lo que muestra que el
+consumo y el tiempo de ejecución suelen estar muy relacionados. En la
+Figura~\ref{fig:consumo-lenguajes} se recogen estas diferencias de consumo en
+algunos de los lenguajes más conocidos, demostrando así que la tecnología que se
+elige para desarrollar un programa tiene un impacto directo en el consumo de
+recursos.
 
 	
 	
@@ -124,7 +121,7 @@ impacto directo en el consumo de recursos.
 \end{figure}
 
 
-Sin embargo, el lenguaje elegido no es el único factor a tener en cuenta. Dentro de un mismo lenguaje, la manera de escribir el código también puede suponer una gran diferencia en el consumo, ya sea por las estructuras de datos elegidas o por los algoritmos utilizados, como resolver un problema de forma recursiva o iterativa. Eso sí, no todo lo que se considera una buena práctica de programación afecta al consumo, ya que un estudio reciente comprobó que los patrones de diseño clásicos apenas lo cambian, con diferencias que de media no superaban el 2\%, mientras que el código que se ejecuta dentro de ellos sí lo hace, hasta el punto de que algo tan simple como mostrar texto por pantalla llegó a aumentar el consumo hasta un 77\% \cite{noureddine2025}. Por eso, optimizar el consumo de un software no depende de una sola decisión, sino de muchas que se toman a lo largo de todo el proceso de desarrollo.
+Sin embargo, el lenguaje elegido no es el único factor a tener en cuenta. Dentro de un mismo lenguaje, la manera de escribir el código también puede suponer una gran diferencia en el consumo, ya sea por las estructuras de datos elegidas o por los algoritmos utilizados, como resolver un problema de forma recursiva o iterativa. No obstante, no todo lo que se considera una buena práctica de programación afecta al consumo, ya que un estudio reciente comprobó que los patrones de diseño clásicos apenas lo cambian, con diferencias que de media no superaban el 2\%, mientras que el código que se ejecuta dentro de ellos sí lo hace, hasta el punto de que algo tan simple como mostrar texto por pantalla llegó a aumentar el consumo hasta un 77\% \cite{noureddine2025}. Por eso, optimizar el consumo de un software no depende de una sola decisión, sino de muchas que se toman a lo largo de todo el proceso de desarrollo.
 
 Ahora bien, para saber cuáles de estas decisiones son realmente mejores desde el punto de vista energético, primero es necesario medir cuánta energía consume un programa.
 
@@ -133,24 +130,23 @@ Ahora bien, para saber cuáles de estas decisiones son realmente mejores desde e
 
 Para medir el consumo energético existen numerosas herramientas, que pueden
 clasificarse según el grado de detalle que ofrecen. Las más sencillas simplemente miden el consumo total de un equipo y muestran el valor real de la energía utilizada, mientras que
-otras llegan a estimar el consumo de un programa concreto o incluso de cada una
-de sus funciones, como es el caso de JoularJX. Estas últimas no pueden medirlo
+otras llegan a estimar el consumo de un programa concreto o incluso de cada uno
+de sus métodos, como es el caso de JoularJX. Estas últimas no pueden medirlo
 directamente, ya que el hardware solo ofrece el consumo total, así que lo
-calculan repartiendo esa energía en función del uso que cada proceso hace del procesador \cite{joularjx2022, joularjxrepo}. El problema es que, cuanto más baja una herramienta a este nivel de detalle, más útil resulta para mejorar el código, pero menos exactos son sus resultados, y de ahí la importancia de comprobar hasta qué punto son fiables.
+calculan repartiendo esa energía en función del uso que cada proceso hace del procesador \cite{joularjx2022, joularjxrepo}. El problema es que, cuanto mayor es el nivel de detalle de una herramienta, más útil resulta para mejorar el código, pero menos exactos son sus resultados, y de ahí la importancia de comprobar hasta qué punto son fiables.
 
-Algunas solo
-muestran el consumo total del sistema, como \texttt{perf} en Linux, que lee
+Entre las que miden el consumo de todo el sistema se encuentra \texttt{perf} en Linux, que lee
 directamente los contadores de energía del procesador (explicados en la
-Sección~\ref{subsec:rapl}), pero otras, como PowerJoular \cite{joularjx2022}, Scaphandre
-\cite{scaphandre} o PowerAPI \cite{fieni2024powerapi}, sí que distinguen cuánta energía gasta cada
+Sección~\ref{subsec:rapl}), mientras que otras, como PowerJoular \cite{joularjx2022}, Scaphandre
+\cite{scaphandre} o PowerAPI \cite{fieni2024powerapi}, sí distinguen cuánta energía consume cada
 programa en ejecución. Sin embargo, ninguna de
 ellas permite saber qué partes específicas del código son las responsables de ese
-gasto.
+consumo.
 
-En el caso de Java, sí que existen algunas herramientas que llegan a medir el consumo de cada método por separado, aunque cuentan con una serie de limitaciones a tener en cuenta. jRAPL \cite{liu2015jrapl} es una librería que permite medir la energía de un fragmento de código, pero para ello obliga a modificar el propio programa, escribiendo a mano instrucciones que marquen dónde empieza y dónde acaba la parte que se quiere medir, y además lleva años sin actualizarse. Jalen \cite{noureddine2012jalen}, desarrollada por el mismo autor que JoularJX, mide la energía de cada método sin que el programador tenga que tocar el código, aunque en su primera versión lo conseguía modificando el programa por dentro de forma automática al ejecutarlo, lo que añadía un consumo adicional que acababa alterando la propia medición. Más adelante surgió una nueva versión que utilizaba muestreo, la misma técnica que usa actualmente JoularJX, herramienta que acabó convirtiéndose en su sucesora \cite{joularjxrepo}. Por último, JEPO \cite{kumar2019jepo} es un plugin para el IDE Eclipse, el cual surgió de un trabajo de investigación, que también mide por método, aunque para ello inserta código en cada uno de ellos para medir su consumo, lo que lo hace poco ideal para programas con muchas líneas de código.
+En el caso de Java, sí existen algunas herramientas que llegan a medir el consumo de cada método por separado, aunque cuentan con una serie de limitaciones a tener en cuenta. jRAPL \cite{liu2015jrapl} es una librería que permite medir la energía de un fragmento de código, pero para ello obliga a modificar el propio programa, escribiendo a mano instrucciones que marquen dónde empieza y dónde acaba la parte que se quiere medir, y además lleva años sin actualizarse. Jalen \cite{noureddine2012jalen}, desarrollada por el mismo autor que JoularJX, mide la energía de cada método sin que el programador tenga que tocar el código, aunque en su primera versión lo conseguía modificando el programa por dentro de forma automática al ejecutarlo, lo que añadía un consumo adicional que acababa alterando la propia medición. Más adelante surgió una nueva versión que utilizaba muestreo, la misma técnica que usa actualmente JoularJX, herramienta que acabó convirtiéndose en su sucesora \cite{joularjxrepo}. Por último, JEPO \cite{kumar2019jepo} es un plugin para el IDE Eclipse, el cual surgió de un trabajo de investigación, que también mide por método, aunque para ello inserta código en cada uno de ellos para medir su consumo, lo que lo hace poco adecuado para programas con muchas líneas de código.
 
 
-En la Tabla~\ref{tab:herramientas} que aparece a continuación, se resumen las principales características de
+En la Tabla~\ref{tab:herramientas} se resumen las principales características de
 estas herramientas. JoularJX es la única que mide a nivel de método sin
 necesidad de modificar el código y que, además, sigue en desarrollo activo y funciona en varios sistemas operativos.
 
@@ -183,13 +179,13 @@ pruebas de este trabajo.
 \subsection{Medición de energía en el procesador}
 \label{subsec:rapl}
 
-Las herramientas que estiman el consumo de un programa necesitan saber cuánta energía utiliza el procesador. Los procesadores actuales de Intel y AMD miden esa energía mediante la interfaz RAPL (\emph{Running Average Power Limit}), que Intel introdujo en 2011 con su arquitectura Sandy Bridge y que AMD incorporó en 2017 en sus procesadores Ryzen. Aunque en un principio RAPL estaba pensada para limitar la potencia eléctrica del procesador, con el tiempo también empezó a usarse para medir el consumo de la CPU, ya que incluye unos contadores internos que llevan la cuenta de toda la energía que se va utilizando, de manera que se puede conocer cuánta energía se ha consumido en un intervalo de tiempo leyendo los valores del contador al principio y al final de dicho intervalo y restando ambos \cite{khan2018rapl}.
+Las herramientas que estiman el consumo de un programa necesitan saber cuánta energía utiliza el procesador. Los procesadores actuales de Intel y AMD informan de esa energía mediante la interfaz RAPL (\emph{Running Average Power Limit}), que Intel introdujo en 2011 con su arquitectura Sandy Bridge y que AMD incorporó en 2017 en sus procesadores Ryzen. Aunque en un principio RAPL estaba pensada para limitar la potencia eléctrica del procesador, con el tiempo también empezó a usarse para medir el consumo de la CPU, ya que incluye unos contadores internos que llevan la cuenta de toda la energía que se va utilizando, de manera que se puede conocer cuánta energía se ha consumido en un intervalo de tiempo leyendo los valores del contador al principio y al final de dicho intervalo y restando ambos \cite{khan2018rapl}.
 
+RAPL divide el procesador en varias zonas, llamadas dominios, cada una con su propio contador. Lo normal es que haya un dominio para el procesador entero, otro para los núcleos y, en algunos casos, otro para la memoria RAM, pero como no todos los procesadores son iguales, hay que comprobar cuáles están disponibles en el equipo que se vaya a utilizar, ya que en función de ellos los valores que se miden podrían ser diferentes.
 
-Además, el procesador se divide en varias zonas, llamadas dominios, cada una con su propio contador. Lo normal es que haya un dominio para el procesador entero, otro para los núcleos y, en algunos casos, otro para la memoria RAM, pero como no todos los procesadores son iguales, hay que comprobar cuáles están disponibles en el equipo que se vaya a utilizar, ya que en función de ellos los valores que se miden podrían ser diferentes.
+En el caso de AMD, sus procesadores no ofrecen un dominio para la memoria RAM. Además, mientras que Intel calcula estos valores a partir de mediciones reales desde su arquitectura Haswell, en los procesadores AMD de arquitectura Zen se obtienen a partir de un modelo interno que estima la energía según la actividad del procesador. Schöne et al. comprobaron la precisión de este modelo en procesadores de arquitectura Zen 2 comparándolo con un medidor externo, y vieron que el consumo de la memoria no quedaba incluido por completo en el del procesador y que RAPL no reflejaba algunas variaciones del consumo, como las que dependen de los datos que se procesan, por lo que concluyeron que sus valores deben considerarse poco precisos \cite{schone2021zen2}. El equipo utilizado en este trabajo, que se describe en el Capítulo~\ref{cha:desarrollo}, cuenta con un procesador AMD de arquitectura Zen 3, que solo ofrece dos dominios: uno para el procesador entero (\texttt{package-0}) y otro para los núcleos (\texttt{core}). Como no se han encontrado estudios que evalúen la precisión de RAPL en esta arquitectura, los consumos que se obtengan se interpretarán como estimaciones, útiles para comparar entre sí las dos librerías en un mismo equipo, pero no como una medida exacta de la energía consumida.
 
-
-En GNU/Linux, el sistema operativo es el que se encarga de dar acceso a estos contadores a través del subsistema \emph{powercap}, que los muestra como ficheros dentro de la carpeta \texttt{/sys/class/powercap}. Cada dominio tiene su propio fichero (\texttt{energy\_uj}), el cual contiene la energía (medida en microjulios) que se ha consumido hasta ese momento y al que cualquier programa puede acceder para conocer esos datos. De hecho, es de dichos ficheros de donde JoularJX saca los datos de consumo en Linux, aunque desde 2020 solo se pueden leer con permisos de administrador, porque se descubrió que a partir de esos valores se podían deducir otros datos del equipo, como claves de cifrado \cite{lipp2021platypus}. Por ello, para que estas herramientas puedan leer los ficheros, hay que darles permiso de lectura, como se explica en el Capítulo~\ref{cha:desarrollo}.
+En GNU/Linux, el sistema operativo es el que se encarga de dar acceso a estos contadores a través del subsistema \emph{powercap}, que los muestra como ficheros dentro de la carpeta \texttt{/sys/class/powercap}. Cada dominio tiene su propio fichero (\texttt{energy\_uj}), el cual contiene la energía (medida en microjulios) que se ha consumido hasta ese momento y al que cualquier programa puede acceder. Es de dichos ficheros de donde JoularJX obtiene los datos de consumo en Linux, aunque desde 2020 solo se pueden leer con permisos de administrador, porque se descubrió que a partir de esos valores se podían deducir otros datos del equipo, como claves de cifrado \cite{lipp2021platypus}. Por ello, para que estas herramientas puedan leerlos sin ejecutarse como administrador, hay que dar permiso de lectura sobre estos ficheros, como se explica en el Capítulo~\ref{cha:desarrollo}.
 
 
 \subsection{JoularJX}
@@ -209,13 +205,13 @@ Para ello, Java cuenta con la API \texttt{java.lang.instrument}, que permite a l
 \subsubsection{Obtención de la energía}
 \label{subsubsec:obtencion-energia}
 
-Una vez en ejecución, lo primero que necesita JoularJX es saber cuánta energía está consumiendo el procesador, y la manera en la que lo consigue depende del sistema operativo. En GNU/Linux lee directamente los contadores RAPL explicados anteriormente, usando por lo general el del procesador y, si el equipo también lo tiene, el de la memoria RAM. En Windows, sin embargo, el sistema no ofrece de serie ninguna forma de leer estos contadores, por lo que es necesario instalar un driver RAPL para acceder a ellos, desarrollado por Hubblo, los autores de Scaphandre. Además de eso, hay que instalar un programa llamado Power Monitor for Windows, que hace de intermediario, leyendo los datos a través del driver y pasándoselos a JoularJX en tiempo real \cite{winpowermonitor, joularjxrepo}. En macOS se utiliza \texttt{powermetrics}, una herramienta que ya viene con el sistema, y en dispositivos como la Raspberry Pi, que no tienen estos contadores, JoularJX no puede medir el consumo directamente, así que lo calcula mediante unos modelos que sus creadores prepararon para cada uno de ellos \cite{joularjx2022, joularjxrepo}.
+ 	 ejecución, lo primero que necesita JoularJX es saber cuánta energía está consumiendo el procesador, y la manera en la que lo consigue depende del sistema operativo. En GNU/Linux lee directamente los contadores RAPL explicados anteriormente, usando por lo general el del procesador y, si el equipo también lo tiene, el de la memoria RAM. En Windows, sin embargo, el sistema no ofrece de serie ninguna forma de leer estos contadores, por lo que es necesario instalar un driver RAPL para acceder a ellos, desarrollado por Hubblo, los autores de Scaphandre. También hay que instalar un programa llamado Power Monitor for Windows, que hace de intermediario, leyendo los datos a través del driver y pasándoselos a JoularJX en tiempo real \cite{winpowermonitor, joularjxrepo}. En macOS se utiliza \texttt{powermetrics}, una herramienta que ya viene con el sistema, y en dispositivos como la Raspberry Pi, que no tienen estos contadores, JoularJX no puede medir el consumo directamente, así que lo calcula mediante unos modelos que sus creadores prepararon para cada uno de ellos \cite{joularjx2022, joularjxrepo}.
 
 
 \subsubsection{Reparto de la energía entre métodos}
 \label{subsubsec:reparto-energia}
 
-El problema es que el procesador solo informa de su consumo total, es decir, incluye también lo que gastan el resto de programas que estén funcionando. Por ello, para saber cuánta energía le corresponde a cada método del programa que se está analizando, JoularJX divide el cálculo en tres pasos, que se repiten cada segundo.
+Sin embargo, el procesador solo informa de la energía total que ha consumido, incluida la del resto de programas que estén funcionando. Por ello, para saber cuánta energía le corresponde a cada método del programa que se está analizando, JoularJX divide el cálculo en tres pasos, que se repiten cada segundo.
 
 En primer lugar, calcula qué parte de esa energía corresponde al programa que
 se está midiendo. Para ello compara el uso de CPU del proceso de la JVM con el
@@ -243,15 +239,56 @@ A esta forma de medir se la conoce como muestreo y su uso es habitual en las her
 JoularJX se configura editando un fichero llamado \texttt{config.properties}. En él se puede cambiar, por ejemplo, cada cuánto se toman las muestras de la pila de llamadas o elegir qué parte del programa se quiere analizar, escribiendo el nombre de su paquete en la opción \texttt{filter-method-names}. Así, para obtener por separado el consumo de los métodos de Gson, basta con escribir \texttt{com.google.gson}.
 
 
-Los resultados se guardan en ficheros CSV dentro de una carpeta llamada \texttt{joularjx-results}, que a su vez se divide en dos subcarpetas. La primera contiene todos los métodos que se han ejecutado, cada uno por separado con su propio consumo, incluidas las funciones propias de Java. La segunda, en cambio, solo contiene los métodos del paquete indicado en \texttt{filter-method-names}, y en cada uno de ellos se incluye también el consumo de las funciones de Java que ha utilizado, de manera que aparece directamente su consumo completo. Por ejemplo, si un método del programa llama a \texttt{println} para escribir un texto por pantalla, en la primera carpeta aparecen los dos con su consumo por separado, mientras que en la segunda solo aparece el método, con su consumo completo, es decir, el suyo más el de \texttt{println}. Esto resulta muy útil en este trabajo, ya que permite saber cuánta energía gastan realmente Jackson y Gson, incluyendo también lo que consumen las funciones de Java que se utilizan junto con ellos. Además, en cada subcarpeta se puede consultar el consumo en cada segundo que ha estado activo el programa, su total al terminar de ejecutarlo, e incluso cómo ha ido cambiando el de cada método durante todo el proceso \cite{joularjxrepo}.
+Los resultados se guardan en ficheros CSV dentro de una carpeta llamada \texttt{joularjx-results}, que a su vez se divide en dos subcarpetas. La primera recoge por separado todos los métodos que se han ejecutado, incluidos los propios de Java, cada uno con su consumo. La segunda, en cambio, solo contiene los del paquete indicado en \texttt{filter-method-names}, y a cada uno se le
+suma lo que han consumido las llamadas a Java que ha hecho, de manera que aparece directamente su consumo completo. Por ejemplo, si un método del programa llama a \texttt{println} para escribir un texto por pantalla, en la primera carpeta aparecen los dos por separado, mientras que en la segunda solo
+aparece el del programa, con el consumo de \texttt{println} ya sumado al suyo. Esto resulta muy útil en este trabajo, ya que permite saber cuánta energía
+utilizan realmente Jackson y Gson, incluida la del código de Java que se ejecuta junto con ellos. Además, en cada subcarpeta se puede consultar el consumo de cada segundo que ha estado activo el programa, el total al terminar la ejecución, e incluso cómo ha ido cambiando el de cada método a lo largo del proceso \cite{joularjxrepo}.
 
 
 \subsubsection{Limitaciones}
 \label{subsubsec:limitaciones-joularjx}
 
-La forma en que JoularJX calcula el consumo de cada método tiene algunas limitaciones. Por un lado, da por hecho que el uso de CPU refleja bien el consumo real, y por otro, como solo mira el programa cada pocos milisegundos, existe la posibilidad de que no llegue a ver los métodos que tardan menos de ese tiempo en ejecutarse. Además, solo cuenta con lo que mide RAPL, que es el procesador y, cuando está disponible, la memoria RAM, así que no incluye el consumo de otros componentes, como el disco.
 
-A esto se suma que JoularJX funciona dentro del mismo proceso que el programa, en un hilo propio que se encarga del muestreo y de los cálculos, por lo que también consume recursos. La opción \texttt{hide-agent-consumption} permite que este hilo no aparezca en los resultados, pero su consumo no desaparece, ya que forma parte del gasto del proceso, que después se reparte entre los hilos del programa \cite{joularjxrepo}.
+La forma en que JoularJX calcula el consumo de cada método tiene algunas limitaciones. Por un lado, supone que el uso de CPU refleja bien el consumo real, y por otro, solo toma una muestra cada pocos milisegundos, de manera que si un método tarda menos de ese tiempo en ejecutarse, solo aparece en las muestras si se llama muchas veces, recibiendo así la parte del consumo que le
+corresponde. En cambio, si se llama pocas veces, puede que ninguna muestra llegue a coincidir con él, ya que se ejecuta durante menos tiempo del que pasa entre una muestra y la siguiente, y por tanto su consumo se reparte entre el resto de métodos. Además, solo cuenta con lo que mide RAPL, que es el procesador
+y, cuando está disponible, la memoria RAM, así que no incluye el consumo de otros componentes, como el disco.
+
+Otra limitación tiene que ver con el momento exacto en que se toma cada muestra,
+y no es exclusiva de JoularJX, sino que afecta a las herramientas que utilizan
+muestreo. Para consultar la pila de llamadas, JoularJX utiliza el método
+\texttt{Thread.getAllStackTraces()} de Java \cite{joularjxrepo}, que no puede
+leer la pila de un hilo en cualquier instante, sino que tiene que esperar a que
+este llegue a un \emph{safepoint}, que es un punto concreto del código, como la
+salida de un método o la vuelta de un bucle, que la JVM coloca de forma
+automática y en el que sabe con exactitud qué método se está ejecutando. Por
+tanto, cuando JoularJX pide una muestra, cada hilo sigue trabajando hasta llegar
+a su siguiente safepoint y se detiene ahí hasta que se ha leído su pila, de
+manera que el método que queda registrado es el de ese punto, que no siempre
+coincide con el que estaba usando la CPU cuando se pidió la muestra.
+
+Este problema, conocido como sesgo de safepoint \cite{jep518}, se agrava con la
+compilación JIT, que se explica en la Sección~\ref{subsec:jmh}. Cuando un método
+es pequeño y se llama muy a menudo, el compilador copia su código dentro del
+método que lo llama para ahorrarse la llamada, lo que se conoce como
+\emph{inlining}. Al no haber llamada, ese método pierde el safepoint que tenía a
+su salida, de manera que el hilo ya no se detiene dentro de él y su consumo se
+lo acaba quedando el método que lo contiene. Mytkowicz et al. estudiaron este
+problema en varias herramientas de este tipo para Java y comprobaron que a
+menudo no coincidían al indicar qué métodos eran los más costosos, debido a que
+solo tomaban muestras en estos puntos \cite{mytkowicz2010}. En pruebas como las
+de este trabajo, en las que el mismo código se repite millones de veces, gran
+parte de los métodos pequeños acaban optimizados de esta forma, por lo que su
+efecto puede notarse especialmente.
+% NOTA PARA RESULTADOS (cap. 4), no sale en el PDF:
+% El sesgo de safepoint afecta sobre todo al DESGLOSE por métodos internos
+% (carpetas all/ y calltrees/): los métodos pequeños con inlining pueden salir
+% con consumo ~0 y su energía se la lleva el método que los contiene.
+% El TOTAL por librería (carpeta app/, serializar y deserializar) apenas se ve
+% afectado, porque ya incluye todo lo que se ejecuta por dentro.
+% Mencionarlo al interpretar el desglose de Jackson y Gson.
+% Explicación completa en el README: "El problema que sale de todo esto".
+
+A esto se suma que JoularJX funciona dentro del mismo proceso que el programa, en un hilo propio que se encarga del muestreo y de los cálculos, por lo que también consume recursos. La opción \texttt{hide-agent-consumption} permite que este hilo no aparezca en los resultados, pero su consumo no desaparece, ya que forma parte de la energía asignada al proceso, que después se reparte entre los hilos del programa \cite{joularjxrepo}.
 
 En cuanto a su precisión, Brunnert \cite{brunnert2025accuracy} comparó la energía que JoularJX calcula para una aplicación Java con el consumo total que mide RAPL (procesador y memoria RAM) con distintos niveles de carga, y vio que ambas coinciden casi por completo, con diferencias de entre el 0,4\% y el 2,8\%. Estas diferencias eran mayores cuanto menor era la carga, ya que en ese caso tiene más importancia lo que consume el resto de programas del equipo. Sin embargo, este estudio solo tiene en cuenta el consumo del programa completo, sin llegar a comprobar si el reparto entre métodos es correcto, y ni la documentación ni los estudios revisados miden el consumo extra que añade el propio JoularJX. Comprobar hasta qué punto todo esto afecta a los resultados es uno de los objetivos de este trabajo (Sección~\ref{sec:objetivos}).
 
@@ -259,7 +296,7 @@ En cuanto a su precisión, Brunnert \cite{brunnert2025accuracy} comparó la ener
 \subsection{JSON, Jackson y Gson}
 \label{subsec:json-jackson-gson}
 
-JSON (\emph{JavaScript Object Notation}) es un formato de texto que se usa para guardar e intercambiar datos estructurados \cite{rfc8259}. Aunque surgió a partir de JavaScript, hoy en día se usa en casi cualquier lenguaje y es la forma más común de intercambiar información entre programas, sobre todo en las aplicaciones web. Un documento JSON está formado por pares de clave y valor, donde cada valor puede ser un texto, un número, una lista u otro objeto. Por ejemplo, los datos de una persona podrían representarse de la siguiente manera:
+JSON (\emph{JavaScript Object Notation}) es un formato de texto para guardar e intercambiar datos estructurados \cite{rfc8259}. Aunque surgió a partir de JavaScript, hoy en día está presente en casi cualquier lenguaje y es la forma más común de comunicar programas entre sí, sobre todo en las aplicaciones web. Un documento JSON está formado por pares de clave y valor, donde cada valor puede ser un texto, un número, una lista u otro objeto. Por ejemplo, los datos de una persona podrían representarse de la siguiente manera:
 
 \begin{verbatim}
 {
@@ -269,7 +306,7 @@ JSON (\emph{JavaScript Object Notation}) es un formato de texto que se usa para 
 }
 \end{verbatim}
 
-Sin embargo, en Java los datos están guardados en los atributos de los objetos, así que para poder enviarlos o almacenarlos en un JSON hay que serializarlos, es decir, recorrer los atributos del objeto y escribir cada uno en formato JSON como un par de clave y valor. De hecho, el ejemplo anterior es lo que se obtendría al serializar un objeto de la clase \texttt{Persona}, donde el atributo que guarda el nombre pasa a ser \verb|"nombre": "Ana"| y el de las aficiones, como contiene varios valores, se escribe como una lista entre corchetes. Al proceso contrario se le llama deserializar y Java por defecto no tiene ninguna forma de hacer estas dos cosas, por lo que para ello hay que recurrir a librerías externas. Dos de las más usadas son Jackson y Gson, que se utilizan de forma muy parecida, como se puede ver en el siguiente ejemplo, en el que cada una serializa un objeto y después lo deserializa.
+Sin embargo, en Java los datos están guardados en los atributos de los objetos, así que para poder enviarlos o almacenarlos en un JSON hay que serializarlos, es decir, recorrer los atributos del objeto y escribir cada uno en formato JSON como un par de clave y valor. El ejemplo anterior es precisamente lo que se obtendría al serializar un objeto de la clase \texttt{Persona}, donde el atributo que guarda el nombre pasa a ser \verb|"nombre": "Ana"| y el de las aficiones, como contiene varios valores, se escribe como una lista entre corchetes. Al proceso contrario se le llama deserializar y Java por defecto no tiene ninguna forma de hacer estas dos operaciones, por lo que para ello hay que recurrir a librerías externas. Dos de las más usadas son Jackson y Gson, que se utilizan de forma muy parecida, como se puede ver en el siguiente ejemplo, en el que cada una serializa un objeto y después lo deserializa.
 
 \begin{verbatim}
 // Jackson
@@ -285,9 +322,10 @@ Persona copia = gson.fromJson(json, Persona.class);
 
 Jackson \cite{jackson} es un proyecto de código abierto, mantenido por FasterXML, que está formado por varios módulos que se combinan entre sí. En la base está \texttt{jackson-core}, que se encarga de leer y escribir el JSON, y por encima está \texttt{jackson-databind}, que es el que convierte los objetos de Java en JSON y viceversa. Para hacer esa conversión, Jackson necesita saber qué atributos tiene el objeto, y por defecto los localiza a través de sus métodos \emph{get} y \emph{set}. Además, permite usar anotaciones en el código para modificar cómo se representan los atributos en el JSON, por ejemplo cambiándoles el nombre u ocultando alguno de ellos si así se desea. Por último, puede leer los datos en crudo, en forma de bytes, tal y como suelen llegar de la red o de un fichero, sin necesidad de transformarlos antes en caracteres para entenderlos.
 
-Gson \cite{gson} es la alternativa desarrollada por Google, que cumple la misma función que Jackson pero con un enfoque más sencillo. Se trata de una única librería, que no depende de ninguna otra y está pensada para ser fácil de usar. En cuanto a su funcionamiento, ignora los métodos \emph{get} y \emph{set} y lee los atributos directamente del objeto, incluidos los privados, y además siempre trabaja con caracteres, por lo que, cuando los datos llegan en forma de bytes, primero tiene que convertirlos. Eso sí, a diferencia de Jackson, Gson ya no se actualiza con funciones nuevas, sino que solo se corrigen errores para mejorar su funcionamiento.
+Gson \cite{gson} es la alternativa desarrollada por Google, que cumple la misma función que Jackson pero con un enfoque más sencillo. Se trata de una única librería, que no depende de ninguna otra y está pensada para ser fácil de usar. En cuanto a su funcionamiento, ignora los métodos \emph{get} y \emph{set} y lee
+los atributos directamente del objeto, incluidos los privados, y siempre trabaja con caracteres, por lo que, cuando los datos llegan en forma de bytes, primero tiene que convertirlos. Además, a diferencia de Jackson, Gson ya no recibe funcionalidades nuevas, sino que solo se corrigen sus errores.
 
-Debido a que Jackson y Gson cumplen la misma función y se utilizan prácticamente de la misma manera, compararlas permite ver cómo influye su funcionamiento interno en el consumo, algo que ningún estudio ha analizado todavía. De este modo, si al medir su consumo aparece alguna diferencia, esa diferencia vendrá de cómo está hecha cada una, ya que el código que se utiliza es el mismo en ambos casos.
+Como ambas librerías se utilizan prácticamente de la misma manera, compararlas permite ver cómo influye su funcionamiento interno en el consumo, algo para lo que no se han encontrado estudios previos. De este modo, si al medir su consumo aparece alguna diferencia, esta vendrá de cómo está hecha cada una, ya que el código que se utiliza es el mismo en ambos casos.
 
 \subsection{JMH}
 \label{subsec:jmh}
@@ -296,7 +334,7 @@ JMH (\emph{Java Microbenchmark Harness}) es una herramienta que forma parte del 
 
 Sin embargo, las mediciones que se obtienen al analizar este tipo de código de forma manual son poco fiables debido a la forma en la que la JVM ejecuta los programas. Cuando se inicia un programa, la JVM empieza ejecutando el código sin optimizar, de una forma más lenta, y solo a medida que el programa avanza va detectando qué partes se usan más a menudo para compilarlas y optimizarlas sobre la marcha, en lo que se conoce como compilación JIT (\emph{Just-In-Time}), de manera que las primeras llamadas a un método son más lentas que las siguientes, porque todavía no le ha dado tiempo a optimizarse. A esta fase inicial se la llama calentamiento, y las mediciones que se toman durante ella no reflejan el rendimiento real del código. Además, cuando el resultado de un método no se acaba utilizando para nada, la JVM puede eliminar esa llamada por completo al considerar que no es relevante, de modo que se estaría midiendo un código que en realidad no se llega a ejecutar.
 
-Para solucionar todo esto se utiliza JMH, que se encarga de controlar todos estos factores. Antes de empezar a medir, ejecuta el código muchas veces sin tenerlo en cuenta para darle tiempo a la JVM a optimizarlo, lo que se conoce como iteraciones de calentamiento, y solo después toma las mediciones reales. Además, recoge los resultados de cada método para que la JVM no los descarte y repite esas mediciones en varios procesos independientes para que una ejecución no influya en las demás, de manera que en vez de dar un único valor, ofrece un resultado estadístico con su media y su margen de error. Para usarlo tan solo hay que escribir la anotación \texttt{@Benchmark} en los métodos que se quieren medir, y entre sus opciones de configuración, también permite elegir qué se va a medir, como por ejemplo el tiempo medio que tarda cada llamada o el número de operaciones que logra hacer por segundo.
+Para solucionar todo esto se utiliza JMH, que se encarga de controlar estos factores. Antes de empezar a medir, ejecuta el código muchas veces sin tenerlo en cuenta para darle tiempo a la JVM a optimizarlo, lo que se conoce como iteraciones de calentamiento, y solo después toma las mediciones reales. Además, recoge los resultados de cada método para que la JVM no los descarte y repite esas mediciones en varios procesos independientes para que una ejecución no influya en las demás, de manera que en vez de dar un único valor, ofrece un resultado estadístico con su media y su margen de error. Para usarlo tan solo hay que escribir la anotación \texttt{@Benchmark} en los métodos que se quieren medir, y entre sus opciones de configuración, también permite elegir qué se va a medir, por ejemplo, el tiempo medio que tarda cada llamada o el número de operaciones que logra hacer por segundo.
 
 
 %%% Local Variables:

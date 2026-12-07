@@ -22,49 +22,107 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+
+%\begin{FraseCelebre}
+%  \begin{Frase}
+	%    A fuerza de construir bien, se llega a buen arquitecto\footnote{Tomado de ejemplos del proyecto \texis{}.}.
+	%  \end{Frase}
+%  \begin{Fuente}
+	%    Aristóteles
+	%  \end{Fuente}
+%\end{FraseCelebre}
+
 \chapter{Desarrollo}
 \label{cha:desarrollo}
-
-
-\begin{FraseCelebre}
-  \begin{Frase}
-    A fuerza de construir bien, se llega a buen arquitecto\footnote{Tomado de ejemplos del proyecto \texis{}.}.
-  \end{Frase}
-  \begin{Fuente}
-    Aristóteles
-  \end{Fuente}
-\end{FraseCelebre}
-
 
 \section{Introducción}
 \label{sec:introduccion-desarrollo}
 
-En este capítulo se incluirá la descripción del desarrollo del trabajo.
+En este capítulo se describe la parte práctica del trabajo. Primero se presenta
+el entorno en el que se han realizado las pruebas y cómo se ha instalado y
+configurado JoularJX. Después se explica el banco de pruebas preparado con JMH
+para comparar Jackson y Gson, la forma de integrar en él la herramienta y el
+protocolo seguido en las mediciones. Por último, se recogen las principales
+dificultades encontradas durante el desarrollo.
 
-El capítulo se estructura en n apartados....
+En este capítulo se describe la parte práctica del trabajo. Primero se presenta
+el entorno en el que se han realizado las pruebas y cómo se ha instalado y
+configurado JoularJX en él. Después se explica el banco de pruebas preparado
+con JMH para comparar Jackson y Gson, cómo se ha integrado en él la herramienta y el
+protocolo que se ha seguido para realizar las mediciones. Por último, se
+recogen las principales dificultades encontradas durante el desarrollo.
 
 
-\section{Desarrollo del sistema de experimentación}
-\label{sec:desarr-del-sist}
-
-Blah, blah, blah\ldots
+\section{Entorno experimental}
+\label{sec:entorno}
 
 
-\section{Planteamiento matemático}
-\label{sec:libr-desarr}
+Todas las mediciones de este trabajo se han realizado en un mismo equipo, un
+portátil con Ubuntu, cuyas características se recogen en la
+Tabla~\ref{tab:entorno}. Como se explicó en la Sección~\ref{subsec:rapl}, su
+procesador es de arquitectura Zen 3 y solo ofrece los dominios RAPL del
+procesador entero y de los núcleos, por lo que los consumos obtenidos no
+incluyen el de la memoria RAM.
 
-También resulta útil poder introducir ecuaciones que se encuentran tanto en línea con el texto (como por ejemplo $\sigma=0.75$), como en un párrafo aparte (como en la ecuación \ref{eq:eq1}). Al igual que ocurre con las figuras, también se pueden referenciar las ecuaciones.
+\begin{table}[h]
+	\centering
+	\begin{tabular}{|l|l|}
+		\hline
+		\textbf{Componente} & \textbf{Versión o característica} \\
+		\hline
+		Procesador & AMD Ryzen 7 5800H (Zen 3) \\
+		Núcleos e hilos & 8 núcleos, 16 hilos \\
+		Frecuencia & De 0,4 a 4,46 GHz \\
+		Gestión de frecuencia & \texttt{amd-pstate-epp}, modo \texttt{powersave} \\
+		Memoria RAM & 16 GB \\
+		Sistema operativo & Ubuntu 24.04.4 LTS \\
+		Kernel & Linux 6.8.0-151-generic \\
+		Dominios RAPL & \texttt{package-0} y \texttt{core} \\
+		\hline
+		Java & OpenJDK 25.0.4 LTS (Eclipse Temurin) \\
+		Maven & 3.8.7 \\
+		JoularJX & 3.1.0 \\
+		JMH & 1.37 \\
+		Jackson (\texttt{jackson-databind}) & 2.18.2 \\
+		Gson & 2.11.0 \\
+		\hline
+	\end{tabular}
+	\caption{Características del equipo y versiones del software utilizado.}
+	\label{tab:entorno}
+\end{table}
 
-\begin{equation}
-  \label{eq:eq1}
-  p[q_t=\sigma_t|q_{t-1}=\sigma_{t-1}]
-\end{equation}
+\section{Instalación y configuración de JoularJX}
+\label{sec:instalacion}
 
-\section{Conclusiones}
-\label{sec:conclusiones-desarrollo}
+\subsection{Comprobación de RAPL y permisos de lectura}
+\label{subsec:rapl-permisos}
 
-Blah, blah, blah\ldots
+\subsection{Configuración de JoularJX}
+\label{subsec:config-joularjx}
 
+\subsection{Verificación con un programa de prueba}
+\label{subsec:verificacion}
+
+\section{Banco de pruebas}
+\label{sec:banco-pruebas}
+
+\subsection{Estructura del proyecto}
+\label{subsec:estructura-proyecto}
+
+\subsection{Datos de prueba}
+\label{subsec:datos-prueba}
+
+\subsection{Configuración de JMH}
+\label{subsec:config-jmh}
+
+\section{Integración de JMH y JoularJX}
+\label{sec:integracion}
+
+\section{Protocolo de medida}
+\label{sec:protocolo}
+
+\section{Dificultades encontradas}
+\label{sec:dificultades}
 
 
 %%% Local Variables:
