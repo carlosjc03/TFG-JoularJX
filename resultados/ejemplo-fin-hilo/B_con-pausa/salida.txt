@@ -1,0 +1,12 @@
+10/12/2026 04:33:17.093 - [INFO] - +---------------------------------+
+10/12/2026 04:33:17.094 - [INFO] - | JoularJX Agent Version 3.1.0    |
+10/12/2026 04:33:17.094 - [INFO] - +---------------------------------+
+10/12/2026 04:33:17.104 - [INFO] - Results will be stored in joularjx-result/7525-1796916797103/
+10/12/2026 04:33:17.107 - [INFO] - Initializing for platform: 'linux' running on architecture: 'amd64'
+10/12/2026 04:33:17.116 - [INFO] - Please wait while initializing JoularJX...
+10/12/2026 04:33:18.132 - [INFO] - Initialization finished
+10/12/2026 04:33:18.132 - [INFO] - Started monitoring application with ID 7525
+Resultado: 8999999997000000000
+10/12/2026 04:33:22.334 - [INFO] - JoularJX finished monitoring application with ID 7525
+10/12/2026 04:33:22.335 - [INFO] - Program consumed 21,16 joules
+10/12/2026 04:33:22.347 - [INFO] - Energy consumption of methods and filtered methods written to files

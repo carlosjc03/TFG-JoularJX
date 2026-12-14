@@ -1,0 +1,13 @@
+10/12/2026 04:36:17.441 - [INFO] - +---------------------------------+
+10/12/2026 04:36:17.442 - [INFO] - | JoularJX Agent Version 3.1.0    |
+10/12/2026 04:36:17.442 - [INFO] - +---------------------------------+
+10/12/2026 04:36:17.452 - [INFO] - Results will be stored in joularjx-result/8137-1796916977451/
+10/12/2026 04:36:17.455 - [INFO] - Initializing for platform: 'linux' running on architecture: 'amd64'
+10/12/2026 04:36:17.463 - [INFO] - Please wait while initializing JoularJX...
+10/12/2026 04:36:18.478 - [INFO] - Initialization finished
+10/12/2026 04:36:18.479 - [INFO] - Started monitoring application with ID 8137
+Resultado: 8999999997000000000
+10/12/2026 04:36:19.531 - [INFO] - Thread CPU time negative, taking previous time + 1 : 1 for thread: 3
+10/12/2026 04:36:19.545 - [INFO] - JoularJX finished monitoring application with ID 8137
+10/12/2026 04:36:19.545 - [INFO] - Program consumed 20,5 joules
+10/12/2026 04:36:19.553 - [INFO] - Energy consumption of methods and filtered methods written to files

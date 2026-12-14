@@ -1,0 +1,3 @@
+java.lang.Thread.run;java.lang.Thread.runWith;org.noureddine.joularjx.monitor.MonitoringHandler.run;org.noureddine.joularjx.monitor.MonitoringHandler.sample;java.lang.Thread.getAllStackTraces;java.lang.Thread.dumpThreads,19.0177
+java.lang.ref.Reference$ReferenceHandler.run;java.lang.ref.Reference.processPendingReferences;java.lang.ref.Reference.waitForReferencePendingList,0.0935
+com.tfg.hilo.SinPausa.main,0.0000

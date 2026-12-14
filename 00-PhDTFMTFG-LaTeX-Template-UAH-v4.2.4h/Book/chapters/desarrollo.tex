@@ -40,22 +40,13 @@
 
 En este capítulo se describe la parte práctica del trabajo. Primero se presenta
 el entorno en el que se han realizado las pruebas y cómo se ha instalado y
-configurado JoularJX. Después se explica el banco de pruebas preparado con JMH
-para comparar Jackson y Gson, la forma de integrar en él la herramienta y el
-protocolo seguido en las mediciones. Por último, se recogen las principales
-dificultades encontradas durante el desarrollo.
-
-En este capítulo se describe la parte práctica del trabajo. Primero se presenta
-el entorno en el que se han realizado las pruebas y cómo se ha instalado y
 configurado JoularJX en él. Después se explica el banco de pruebas preparado
-con JMH para comparar Jackson y Gson, cómo se ha integrado en él la herramienta y el
-protocolo que se ha seguido para realizar las mediciones. Por último, se
+con JMH para comparar Jackson y Gson, cómo se ha integrado en él la herramienta
+y el protocolo que se ha seguido para realizar las mediciones. Por último, se
 recogen las principales dificultades encontradas durante el desarrollo.
-
 
 \section{Entorno experimental}
 \label{sec:entorno}
-
 
 Todas las mediciones de este trabajo se han realizado en un mismo equipo, un
 portátil con Ubuntu, cuyas características se recogen en la
@@ -73,7 +64,7 @@ incluyen el de la memoria RAM.
 		Procesador & AMD Ryzen 7 5800H (Zen 3) \\
 		Núcleos e hilos & 8 núcleos, 16 hilos \\
 		Frecuencia & De 0,4 a 4,46 GHz \\
-		Gestión de frecuencia & \texttt{amd-pstate-epp}, modo \texttt{powersave} \\
+		Perfil de energía & Equilibrado (\texttt{balanced}) \\
 		Memoria RAM & 16 GB \\
 		Sistema operativo & Ubuntu 24.04.4 LTS \\
 		Kernel & Linux 6.8.0-151-generic \\
@@ -94,14 +85,145 @@ incluyen el de la memoria RAM.
 \section{Instalación y configuración de JoularJX}
 \label{sec:instalacion}
 
+JoularJX se descargó de su repositorio oficial y se compiló con Maven, lo que
+genera el fichero \texttt{joularjx-3.1.0.jar} que se carga como agente al
+ejecutar los programas, tal y como se explicó en la
+Sección~\ref{subsubsec:agente-java} \cite{joularjxrepo}. Antes de utilizarlo,
+fue necesario comprobar que el sistema daba acceso a los contadores RAPL y dar
+permiso para leerlos, ajustar su configuración y verificar su funcionamiento
+con un programa sencillo, como se describe en los siguientes apartados.
+Más adelante, se corrigió en su código un fallo que impedía guardar parte de sus
+resultados y se volvió a compilar, como se explica en la
+Sección~\ref{subsec:fallo-joularjx}.
+
 \subsection{Comprobación de RAPL y permisos de lectura}
 \label{subsec:rapl-permisos}
+
+En primer lugar, se comprobó que el sistema daba acceso a los contadores RAPL a
+través de powercap. Para ello, se leyó dos veces el fichero
+\texttt{energy\_uj} del dominio \texttt{package-0} con unos segundos de
+diferencia y se observó que el valor aumentaba, lo que indicaba que el contador
+estaba registrando la energía consumida por el procesador. De los dos dominios
+disponibles en este equipo (Tabla~\ref{tab:entorno}), \texttt{package-0} mide
+el procesador entero, mientras que \texttt{core} mide solo sus núcleos, cuyo
+consumo ya está incluido en el anterior \cite{khan2018rapl}. JoularJX solo lee
+el primero, como puede comprobarse en su código fuente \cite{joularjxrepo}, de
+modo que el consumo de los núcleos queda incluido sin contarse dos veces.
+
+Desde 2020, este fichero solo lo puede leer el administrador
+(Sección~\ref{subsec:rapl}), por lo que en un principio JoularJX tenía que
+ejecutarse con \texttt{sudo}. Esto no es recomendable, porque con \texttt{sudo},
+junto con el agente, se ejecutaba como administrador todo el programa que se
+estaba midiendo, incluidas sus librerías, de modo que cualquier fallo en ese
+código podría afectar a todo el sistema y no solo a los ficheros del usuario.
+Además, todos los resultados quedaban a nombre del administrador, por lo que no
+se podían mover ni borrar sin volver a usar \texttt{sudo} o cambiar su
+propietario. Una primera alternativa fue dar permiso de lectura al usuario con
+\texttt{setfacl}, pero ese permiso se pierde cada vez que se reinicia el
+equipo, porque los ficheros de powercap se vuelven a crear en cada arranque.
+
+Por ello, se optó por una solución permanente: se creó un grupo llamado
+\texttt{powercap}, se añadió a él el usuario y se definió una regla de
+\texttt{udev}, el sistema que gestiona los dispositivos en Linux, para que en
+cada arranque se dé permiso de lectura de \texttt{energy\_uj} a ese grupo. De
+esta forma, JoularJX se ejecuta sin \texttt{sudo} y el fichero sigue sin estar
+abierto a cualquier usuario del sistema, que es lo que se buscaba evitar con la
+restricción de 2020. Los comandos utilizados se recogen en el
+Apéndice~\ref{cha:manual-de-usuario}.
 
 \subsection{Configuración de JoularJX}
 \label{subsec:config-joularjx}
 
+JoularJX se configura mediante el fichero \texttt{config.properties} (Sección~\ref{subsubsec:config-resultados}). El agente lo lee de la carpeta desde la que se ejecuta el programa \cite{joularjxdocs}, por lo que cada programa de este trabajo tiene su propia copia en su carpeta. Todas ellas se crearon a partir del \texttt{config.properties} de ejemplo que incluye el repositorio de JoularJX y solo se diferencian entre sí en el paquete indicado en \texttt{filter-method-names}. La Tabla~\ref{tab:config-joularjx} recoge las opciones que afectan a las mediciones o a los resultados que se guardan, con el valor utilizado y el motivo. Las demás se dejaron con su valor por defecto, ya que solo controlan los mensajes que se muestran en la terminal y la ubicación o la forma de guardar algunos ficheros, o bien corresponden a Windows, a máquinas virtuales, a servidores de aplicaciones o al uso de la herramienta Joular Core en lugar de los métodos de medición propios de JoularJX \cite{joularjxdocs}.
+
+\begin{table}[h]
+	\centering
+	\small
+	\begin{tabularx}{\textwidth}{|l|l|>{\raggedright\arraybackslash}X|}
+		\hline
+		\textbf{Opción} & \textbf{Valor} & \textbf{Motivo} \\
+		\hline
+		\texttt{filter-method-names} & \texttt{com.tfg.jsonbench}* & Obtener por separado el consumo de los métodos del banco de pruebas. \\
+		\texttt{stack-monitoring-sample-rate} & 10 & Tomar una muestra de la pila de llamadas cada 10~ms, que es el valor por defecto (Sección~\ref{subsubsec:reparto-energia}). \\
+		\texttt{hide-agent-consumption} & \texttt{false}* & Que el consumo del hilo de JoularJX aparezca por separado y no se reparta entre los hilos del programa. \\
+		\texttt{save-runtime-data} & \texttt{false}* & No escribir durante la ejecución el consumo de cada segundo, porque al final solo se conserva el del último. \\
+		\texttt{save-call-trees-runtime-data} & \texttt{false}* & Igual que la anterior, pero para las cadenas de llamadas. \\
+		\texttt{track-consumption-evolution} & \texttt{true} & Guardar el consumo de cada método en cada segundo, con su marca de tiempo. \\
+		\texttt{enable-call-trees-consumption} & \texttt{true} & Guardar al terminar el consumo total de cada cadena de llamadas, es decir, de cada secuencia de métodos que se han llamado hasta llegar al que se estaba ejecutando. \\
+		\hline
+	\end{tabularx}
+	\caption{Opciones de JoularJX utilizadas en el banco de pruebas. Los valores marcados con * se cambiaron respecto al fichero original.}
+	\label{tab:config-joularjx}
+\end{table}
+
+De estas opciones, la que más conviene explicar es \texttt{hide-agent-consumption}, porque determina a qué hilos se asigna la energía que consume el propio JoularJX. Como se vio en la Sección~\ref{subsubsec:limitaciones-joularjx}, el hilo de JoularJX forma parte del proceso del programa, por lo que su consumo está incluido en la energía que se asigna a ese proceso. La documentación oficial solo indica que, si se activa esta opción, el consumo del agente no se muestra \cite{joularjxdocs}. Sin embargo, al revisar el código fuente se comprobó que, en ese caso, el hilo del agente se descarta al tomar las muestras, de modo que la energía del proceso se reparte solo entre los hilos del programa y la parte que corresponde al agente se suma a la de los métodos que se están midiendo \cite{joularjxrepo}. Por este motivo, se desactivó esta opción, con lo que el consumo del agente aparece por separado en la carpeta que recoge todos los métodos y no se incluye en la del paquete filtrado. De esta forma también se puede consultar la energía asignada al propio hilo de JoularJX, aunque esa cifra incluye parte del consumo de los hilos que terminan durante la ejecución, como se explica en la Sección~\ref{subsec:verificacion}.
+
+Por otro lado, \texttt{save-runtime-data} y
+\texttt{save-call-trees-runtime-data} hacen que JoularJX escriba cada segundo el
+consumo de los métodos y de las cadenas de llamadas durante ese segundo. Con la
+configuración por defecto, estos ficheros se sobrescriben cada segundo, por lo
+que al terminar solo contienen el del último. Sirven para seguir el consumo
+mientras el programa se está ejecutando, pero no para analizarlo después, y la
+evolución del consumo de cada método ya la guarda
+\texttt{track-consumption-evolution}. Por eso se desactivaron las dos, y así el
+agente no tiene que escribir cada segundo unos ficheros que no se iban a usar.
+
 \subsection{Verificación con un programa de prueba}
 \label{subsec:verificacion}
+
+Antes de preparar el banco de pruebas, se comprobó que JoularJX funcionaba
+correctamente en el equipo con un programa sencillo, formado por una única
+clase, \texttt{Ejemplo}, del paquete \texttt{com.tfg.pruebas}. Su método
+\texttt{main} repite una suma tres mil millones de veces dentro de un bucle y al
+final muestra el resultado. El programa se ejecutó con JoularJX como agente y
+con la configuración de la Sección~\ref{subsec:config-joularjx}, indicando
+\texttt{com.tfg.pruebas} en \texttt{filter-method-names}.
+
+Con los permisos de la Sección~\ref{subsec:rapl-permisos}, JoularJX se inició
+sin errores y sin necesidad de \texttt{sudo}, y al terminar generó la carpeta de
+resultados con sus dos subcarpetas. En la del paquete filtrado solo aparecía el
+método \texttt{Ejemplo.main}, lo que confirmaba que el filtro funcionaba. Sin
+embargo, a este método no se le asignó nada de energía, mientras que casi toda
+la del proceso, unos 20~J, se atribuyó al propio hilo de JoularJX.
+
+Al revisar el código de JoularJX se encontró el motivo. Cada segundo, la
+herramienta reparte la energía del proceso según el tiempo de CPU que ha usado
+cada hilo, pero si un hilo ya ha terminado cuando se hace ese reparto, no puede
+consultar su tiempo de CPU y le asigna un valor prácticamente nulo, de modo que
+su parte de la energía pasa a los demás hilos \cite{joularjxrepo}. Como el bucle
+duraba en torno a un segundo, el hilo principal terminó antes del primer reparto
+y perdió toda su energía.
+
+Para confirmarlo, se prepararon dos variantes del mismo programa. En la primera,
+el hilo principal espera tres segundos antes de terminar, de modo que sigue
+activo cuando JoularJX hace el reparto. En la segunda, el bucle se repite diez
+veces seguidas, con lo que el programa dura unos siete segundos. Como muestra la
+Tabla~\ref{tab:fin-hilo}, al esperar antes de terminar el método recibió su
+energía, y al repetir el bucle la recibió en todos los segundos salvo en el
+último, que es en el que terminó el hilo.
+
+\begin{table}[h]
+	\centering
+	\begin{tabular}{|l|c|c|}
+		\hline
+		\textbf{Variante del programa} & \textbf{Energía del método} & \begin{tabular}[c]{@{}c@{}}\textbf{Energía en el segundo}\\\textbf{en que terminó el cálculo}\end{tabular} \\
+		\hline
+		Termina al acabar el bucle (en torno a 1~s) & 0,00~J & 0,00~J \\
+		Espera 3~s antes de terminar & 17,23~J & 17,23~J \\
+		Repite el bucle diez veces (unos 7~s) & 174,48~J & 0,00~J \\
+		\hline
+	\end{tabular}
+	\caption{Energía que JoularJX asignó al método principal en las tres variantes del programa de prueba.}
+	\label{tab:fin-hilo}
+\end{table}
+
+Lo mismo ocurre en el último segundo de cualquier medición, que es cuando
+termina el hilo que se está midiendo, y la única forma de que este efecto pese
+poco es que las pruebas duren mucho más de un segundo. Por este motivo, en el
+banco de pruebas se utiliza JMH, que repite el código durante muchos segundos
+(Sección~\ref{sec:banco-pruebas}). Por otro lado, la energía que se asigna al
+hilo de JoularJX no corresponde solo a su propio trabajo, ya que incluye también
+parte del consumo de los hilos que terminan.
 
 \section{Banco de pruebas}
 \label{sec:banco-pruebas}
@@ -123,6 +245,73 @@ incluyen el de la memoria RAM.
 
 \section{Dificultades encontradas}
 \label{sec:dificultades}
+
+% PENDIENTE: párrafo de introducción de la sección cuando estén todos los apartados.
+
+\subsection{Fallo de JoularJX al guardar los resultados}
+\label{subsec:fallo-joularjx}
+
+Al revisar los ficheros que generaba JoularJX en las ejecuciones del banco de
+pruebas, se comprobó que faltaban resultados. Solo una parte de los métodos
+tenía su fichero de evolución en la carpeta con todos los métodos, la del
+paquete filtrado no tenía ninguno y tampoco se había guardado el consumo total
+por cadena de llamadas. Además, la herramienta no mostraba ningún error, y su
+registro indicaba que los resultados se habían guardado correctamente. Con el
+programa de prueba de la Sección~\ref{subsec:verificacion}, en cambio, sí se
+generaban todos los ficheros.
+
+La causa estaba en el nombre de algunos de los métodos que aparecían en las
+muestras. Desde Java 15, la JVM puede crear clases ocultas mientras se ejecuta
+un programa, cuyo nombre incluye una barra seguida de un identificador, como
+\texttt{LambdaForm\$MH/0x0000000037099400} \cite{jep371}. Java las utiliza
+internamente, por ejemplo, para las expresiones lambda y para las piezas
+internas de los \emph{method handles}, que desde Java 18 son también la base de
+la reflexión \cite{jep371, jep416}. Como Gson y Jackson recurren a la reflexión
+para acceder a los atributos de los objetos
+(Sección~\ref{subsec:json-jackson-gson}), algunos de estos métodos aparecían en
+las muestras de JoularJX como cualquier otro.
+
+Al terminar la ejecución, JoularJX guarda un fichero de evolución por cada
+método y le pone como nombre el del propio método. Antes, sustituye por un guion
+bajo los caracteres \texttt{<} y \texttt{>}, pero no la barra, que en Linux
+sirve para separar las carpetas de una ruta. Por ello, cuando llegaba a uno de
+estos métodos, intentaba crear el fichero dentro de una carpeta que no existía y
+se producía un error. Como todos los ficheros del final se guardan dentro de un
+mismo bloque que descarta los errores sin avisar, a partir de ese momento ya no
+se guardaba ninguno de los que faltaban, es decir, el resto de ficheros de
+evolución y los totales por cadena de llamadas \cite{joularjxrepo}.
+
+Para confirmarlo, se preparó un programa mínimo que repite durante diez segundos
+el mismo cálculo en una clase normal y en una clase oculta creada a propósito.
+Con la versión original de JoularJX, solo se guardaron los totales por método.
+En ellos, el método de la clase oculta tenía un consumo casi igual al de la
+clase normal, de 110,10~J frente a 111,46~J, lo que indica que la herramienta
+medía bien estos métodos y que el problema estaba solo al guardar sus
+resultados.
+
+La corrección consistió en añadir la barra a los caracteres que JoularJX
+sustituye al formar el nombre de cada fichero, lo que supuso cambiar una sola
+línea de su código. Después de recompilarla, la herramienta siguió superando sus
+propias pruebas automáticas, y tanto el programa mínimo como el banco de pruebas
+generaron todos los ficheros, como muestra la Tabla~\ref{tab:fallo-joularjx}.
+Los totales por método, que son los que se usan para comparar Jackson y Gson, se
+guardan antes que el resto, así que no se vieron afectados. Lo que sí se habría
+perdido sin esta corrección es la evolución del consumo y el desglose por
+cadenas de llamadas, que se analizan en el Capítulo~\ref{cha:resultados}.
+
+\begin{table}[h]
+	\centering
+	\begin{tabular}{|l|c|c|c|}
+		\hline
+		 & \textbf{Evolución (todos)} & \textbf{Evolución (filtrados)} & \textbf{Totales por cadena} \\
+		\hline
+		Antes de la corrección & 25 de 42 & 0 & 0 de 2 \\
+		Después de la corrección & 35 de 35 & 3 & 2 de 2 \\
+		\hline
+	\end{tabular}
+	\caption{Ficheros guardados por JoularJX en dos ejecuciones del \emph{benchmark} de deserialización con Gson, antes y después de la corrección. En la primera columna, el segundo número es el total de métodos de la ejecución, que cambia de una a otra porque depende de las muestras tomadas.}
+	\label{tab:fallo-joularjx}
+\end{table}
 
 
 %%% Local Variables:

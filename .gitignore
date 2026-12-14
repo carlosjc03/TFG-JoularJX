@@ -6,3 +6,4 @@ dependency-reduced-pom.xml
 *.class
 .*.swp
 .~lock.*#
+pruebas/ejemplo-fallo/*.jar

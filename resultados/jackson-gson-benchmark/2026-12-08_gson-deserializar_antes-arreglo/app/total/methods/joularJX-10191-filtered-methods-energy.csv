@@ -1,0 +1,4 @@
+com.tfg.jsonbench.gson.GsonBenchmark.deserializar,479.3386
+com.tfg.jsonbench.gson.GsonBenchmark.preparar,1.7183
+com.tfg.jsonbench.gson.jmh_generated.GsonBenchmark_deserializar_jmhTest.deserializar_AverageTime,0.4296
+com.tfg.jsonbench.gson.jmh_generated.GsonBenchmark_deserializar_jmhTest.deserializar_avgt_jmhStub,1.4492

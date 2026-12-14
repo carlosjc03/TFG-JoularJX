@@ -112,7 +112,7 @@ public class ShutdownHandler implements Runnable {
 	 * @return the sanitized version
 	 */
 	private String sanitizeMethodName(String methodName) {
-		return methodName.replaceAll("[<>]", "_");
+		return methodName.replaceAll("[<>/]", "_");
 	}
 
 	/**

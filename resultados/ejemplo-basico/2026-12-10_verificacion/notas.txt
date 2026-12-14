@@ -1,0 +1,1 @@
+Ejemplo: bucle de ~1 s con la configuración actual (hide-agent-consumption=false)

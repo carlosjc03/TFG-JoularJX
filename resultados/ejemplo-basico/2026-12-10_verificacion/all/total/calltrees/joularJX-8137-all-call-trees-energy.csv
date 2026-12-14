@@ -1,0 +1,3 @@
+java.lang.Thread.run;java.lang.Thread.runWith;org.noureddine.joularjx.monitor.MonitoringHandler.run;org.noureddine.joularjx.monitor.MonitoringHandler.sample;java.lang.Thread.getAllStackTraces;java.lang.Thread.dumpThreads,20.3960
+java.lang.ref.Reference$ReferenceHandler.run;java.lang.ref.Reference.processPendingReferences;java.lang.ref.Reference.waitForReferencePendingList,0.1024
+com.tfg.pruebas.Ejemplo.main,0.0000

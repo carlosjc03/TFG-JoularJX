@@ -1,0 +1,1 @@
+ConPausa: mismo bucle, el hilo espera 3 s antes de terminar

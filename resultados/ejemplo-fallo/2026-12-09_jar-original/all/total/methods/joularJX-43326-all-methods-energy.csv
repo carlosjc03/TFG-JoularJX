@@ -1,0 +1,6 @@
+com.tfg.fallo.Calculo/0x000000001b049c00.calcular,110.0992
+com.tfg.fallo.EjemploFallo.calcularNormal,111.4635
+java.lang.invoke.MethodTypeForm.findForm,0.2315
+java.lang.Thread.dumpThreads,19.0211
+java.lang.ref.Reference.waitForReferencePendingList,0.0027
+java.lang.invoke.LambdaForm$DMH/0x000000001b04a000.invokeStatic,0.2315

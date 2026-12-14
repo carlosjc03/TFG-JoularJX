@@ -1,0 +1,1 @@
+EjemploFallo con el JoularJX original: solo se guardan los totales por método

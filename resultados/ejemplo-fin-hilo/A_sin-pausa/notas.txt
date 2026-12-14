@@ -1,0 +1,1 @@
+SinPausa: bucle de ~1 s, el hilo termina enseguida

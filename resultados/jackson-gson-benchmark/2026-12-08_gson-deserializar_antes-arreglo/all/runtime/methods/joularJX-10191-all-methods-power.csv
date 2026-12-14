@@ -1,0 +1,10 @@
+java.lang.ref.Reference.waitForReferencePendingList,0.0000
+org.openjdk.jmh.results.IterationResultMetaData.<init>,0.0042
+java.util.HashMap.getNode,0.8167
+com.google.gson.stream.JsonReader.doPeek,0.5834
+java.lang.StringLatin1.hashCode,0.4667
+java.lang.invoke.LambdaForm$MH/0x000000003c099400.invokeExact_MT,0.3500
+com.google.gson.stream.JsonReader.nextNonWhitespace,0.4667
+com.google.gson.internal.bind.ReflectiveTypeAdapterFactory$2.readIntoField,0.3500
+com.google.gson.stream.JsonReader.<init>,0.1167
+com.google.gson.stream.JsonReader.hasNext,0.1167
